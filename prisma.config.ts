@@ -12,7 +12,8 @@ export default defineConfig({
     seed: "tsx scripts/seed.ts",
   },
   datasource: {
+    // CLI (migrate) memakai koneksi langsung Neon bila ada, karena pooler tidak cocok untuk lock migrasi.
     // Fallback hanya agar `prisma generate` bisa jalan tanpa .env (misalnya di CI).
-    url: process.env.DATABASE_URL ?? "postgresql://localhost:5432/kpi_plus",
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "postgresql://localhost:5432/kpi_plus",
   },
 });
