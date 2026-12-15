@@ -163,5 +163,36 @@ export async function listApprovals(db: Db, employeeId: number) {
 
 export type ApprovalRow = Awaited<ReturnType<typeof listApprovals>>["waiting"][number];
 
+/** Semua lembar terkirim satu periode untuk admin; filter status dan pencarian dilakukan di browser. */
+export async function listPeriodSheets(db: Db, periodId: number) {
+  const rows = await db.kpiSheet.findMany({
+    where: { periodId, status: { notIn: ["DRAFT", "PREVIEW"] } },
+    select: {
+      id: true,
+      status: true,
+      score: true,
+      updatedAt: true,
+      employee: { select: { name: true, nip: true } },
+      position: { select: { name: true, orgUnit: { select: { name: true } } } },
+      approver1: { select: { name: true } },
+      approver2: { select: { name: true } },
+    },
+    orderBy: { employee: { nip: "asc" } },
+  });
+  return rows.map((s) => ({
+    id: s.id,
+    status: s.status,
+    score: num(s.score),
+    updatedAt: s.updatedAt,
+    name: s.employee.name,
+    nip: s.employee.nip,
+    position: s.position.name,
+    unit: s.position.orgUnit.name,
+    approver1: s.approver1?.name ?? null,
+    approver2: s.approver2?.name ?? null,
+  }));
+}
+export type PeriodSheetRow = Awaited<ReturnType<typeof listPeriodSheets>>[number];
+
 export type SheetDetail = NonNullable<Awaited<ReturnType<typeof getSheetDetail>>>;
 export type SheetDetailItem = SheetDetail["items"][number];

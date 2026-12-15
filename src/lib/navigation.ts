@@ -11,6 +11,7 @@ export type NavIcon =
   | "period"
   | "route"
   | "generate"
+  | "monitor"
   | "audit"
   | "company";
 
@@ -35,6 +36,7 @@ export function buildNav(roles: Roles): NavGroup[] {
         { href: "/admin/periods", label: "Periode", icon: "period" },
         { href: "/admin/routes", label: "Rute Approval", icon: "route" },
         { href: "/admin/generate", label: "Generate & Blast", icon: "generate" },
+        { href: "/admin/sheets", label: "Monitoring Lembar", icon: "monitor" },
         { href: "/admin/audit", label: "Audit Log", icon: "audit" },
         { href: "/admin/company", label: "Profil Perusahaan", icon: "company" },
       ],

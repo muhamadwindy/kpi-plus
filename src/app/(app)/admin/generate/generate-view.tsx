@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
-import { PeriodSelect } from "@/components/period-select";
+import { PeriodSelect, usePeriodChoice } from "@/components/period-select";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,16 +17,18 @@ import { PERSPECTIVE_LABEL } from "@/lib/master/entities";
 import type { PreviewData } from "@/lib/sheets/generate";
 import { blastAction, generateAction } from "./actions";
 
-type Props = {
-  period: { id: number; name: string; status: PeriodStatus };
-  periods: { value: string; label: string }[];
-  data: PreviewData;
-};
+type Entry = { period: { id: number; name: string; status: PeriodStatus }; data: PreviewData };
+type Option = { value: string; label: string };
 type PreviewSheet = PreviewData["preview"][number];
 
 const STATUS_ORDER: SheetStatus[] = ["PREVIEW", "SELF_ASSESSMENT", "APPROVAL_1", "APPROVAL_2", "REJECTED", "DONE"];
 
-export function GenerateView({ period, periods, data }: Props) {
+export function GenerateView({ entries, initialId, periods }: { entries: Entry[]; initialId: number; periods: Option[] }) {
+  const [entry, setPeriodId] = usePeriodChoice(entries, initialId);
+  return <GenerateBody key={entry.period.id} {...entry} periods={periods} onPeriodChange={setPeriodId} />;
+}
+
+function GenerateBody({ period, periods, data, onPeriodChange }: Entry & { periods: Option[]; onPeriodChange: (id: number) => void }) {
   const locked = isPeriodLocked(period.status);
   const [blastOpen, setBlastOpen] = useState(false);
   // null = tidak ada; "all" = generate semua; selain itu generate ulang satu lembar.
@@ -38,7 +40,7 @@ export function GenerateView({ period, periods, data }: Props) {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end gap-3">
-        <PeriodSelect value={period.id} options={periods} />
+        <PeriodSelect value={period.id} options={periods} onChange={onPeriodChange} />
         {!locked && (
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             <Button variant="outline" onClick={() => setRegenerate("all")}>
@@ -79,7 +81,7 @@ export function GenerateView({ period, periods, data }: Props) {
             <p>
               <span className="font-medium">{data.withoutRoute.length} pegawai</span> tidak mendapat lembar karena belum punya atasan
               di rute approval: {data.withoutRoute.map((e) => e.name).join(", ")}.{" "}
-              <Link href={`/admin/routes?period=${period.id}`} className="font-medium text-primary underline underline-offset-2">
+              <Link href="/admin/routes" className="font-medium text-primary underline underline-offset-2">
                 Atur rute
               </Link>
             </p>

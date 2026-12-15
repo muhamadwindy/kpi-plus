@@ -5,17 +5,16 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
-import { defaultPeriod, getPeriod, listPeriods } from "@/lib/db/queries/periods";
+import { defaultPeriod, listPeriods } from "@/lib/db/queries/periods";
 import { getPreview } from "@/lib/sheets/generate";
 import { requireRole } from "@/lib/viewer";
 import { GenerateView } from "./generate-view";
 
 export const metadata: Metadata = { title: "Generate & Blast · KPI Plus" };
 
-export default async function GeneratePage({ searchParams }: PageProps<"/admin/generate">) {
+export default async function GeneratePage() {
   await requireRole("admin");
-  const requested = Number((await searchParams).period);
-  const period = (Number.isInteger(requested) && requested > 0 ? await getPeriod(db, requested) : null) ?? (await defaultPeriod(db));
+  const period = await defaultPeriod(db);
 
   const header = (
     <PageHeader
@@ -42,15 +41,14 @@ export default async function GeneratePage({ searchParams }: PageProps<"/admin/g
     );
   }
 
-  const [periods, data] = await Promise.all([listPeriods(db), getPreview(db, period.id)]);
+  const periods = await listPeriods(db);
+  const entries = await Promise.all(
+    periods.map(async (p) => ({ period: { id: p.id, name: p.name, status: p.status }, data: await getPreview(db, p.id) })),
+  );
   return (
     <>
       {header}
-      <GenerateView
-        period={{ id: period.id, name: period.name, status: period.status }}
-        periods={periods.map((p) => ({ value: String(p.id), label: p.name }))}
-        data={data}
-      />
+      <GenerateView entries={entries} initialId={period.id} periods={periods.map((p) => ({ value: String(p.id), label: p.name }))} />
     </>
   );
 }

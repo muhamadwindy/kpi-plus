@@ -18,7 +18,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 6. Generate → preview admin → blast
 - [x] 7. Lembar KPI pegawai: realisasi, item custom, bukti dukung, reset/undo, submit
 - [x] 8. Approval 1 & 2, reject, riwayat
-- [ ] 9. Mundurkan dan ganti workflow
+- [x] 9. Mundurkan dan ganti workflow
 - [ ] 10. Dashboard + export
 - [ ] 11. Audit log, halaman login lengkap, rate limiting, header keamanan
 - [ ] 12. Landing page, login demo sekali klik, tur, papan apresiasi, profil perusahaan, Reset Demo harian
@@ -47,14 +47,17 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
   - Setiap aksi yang mengubah status meminta konfirmasi dan mengirim notifikasi ke pihak terkait.
 - **Persetujuan atasan 1 dan 2.**
   - Atasan melihat antrean yang menunggu keputusannya, termasuk lembar atas nama atasan yang sedang mendelegasikan kepadanya.
-  - Setujui dengan catatan opsional, atau kembalikan dengan alasan wajib dan catatan per indikator. Penolakan bisa terjadi di atasan 1 maupun atasan 2, dan pemeriksaan setelah submit ulang dimulai lagi dari atasan 1.
+  - Setujui dengan catatan opsional, atau kembalikan dengan alasan wajib dan catatan per indikator. Penolakan bisa terjadi di atasan 1 maupun atasan 2. Lembar kembali ke pegawai untuk direvisi, dan pemeriksaan setelah submit ulang dimulai lagi dari atasan 1.
   - Riwayat per lembar: siapa melakukan apa, kapan, perpindahan statusnya, dan catatannya.
+- **Monitoring lembar oleh admin.**
+  - Semua lembar per periode, dengan filter status dan pencarian nama atau NIP.
+  - Admin bisa memundurkan workflow satu tahap atau mengganti atasan 1 dan 2. Keduanya wajib disertai alasan, tercatat di riwayat, dan memberi notifikasi ke pegawai serta atasan terkait.
+- **URL tetap bersih.** Pilihan periode dan filter disimpan di state browser, tanpa query string maupun cookie.
 - **Sesi login** berakhir setelah 15 menit tanpa aktivitas.
 - **Dark mode** dan tampilan responsif sampai layar HP.
 
 **Direncanakan**
 
-- Mundurkan workflow dan ganti atasan oleh admin.
 - Dashboard admin, atasan, dan pegawai, plus export Excel.
 - Akun demo yang bisa login sekali klik, dengan data yang direset tiap hari.
 
@@ -95,7 +98,7 @@ Rumus ini ada di satu tempat, [`src/lib/domain/scoring.ts`](src/lib/domain/scori
 ## Alur lembar KPI
 
 ```mermaid
-flowchart LR
+flowchart TD
     G([Admin generate]) --> PREVIEW
     PREVIEW -->|Blast| SA[SELF_ASSESSMENT]
     SA -->|Pegawai submit| A1[APPROVAL_1]
@@ -104,10 +107,10 @@ flowchart LR
     A2 -->|Atasan 2 setuju| DONE
     A1 -. Atasan 1 reject + alasan .-> R[REJECTED]
     A2 -. Atasan 2 reject + alasan .-> R
-    R -->|Pegawai perbaiki<br/>& submit ulang| A1
+    R -->|Kembali ke pegawai<br/>untuk revisi| SA
 ```
 
-Atasan 1 dan atasan 2 sama-sama bisa menolak. Penolakan wajib menyertakan alasan dan bisa disertai catatan per item. Lembar kembali ke pegawai untuk diperbaiki, lalu setelah submit ulang diperiksa lagi mulai dari atasan 1.
+Atasan 1 dan atasan 2 sama-sama bisa menolak. Penolakan wajib menyertakan alasan dan bisa disertai catatan per item. Lembar kembali ke tahap self assessment: pegawai merevisi, lalu submit lagi dan alurnya diulang dari atasan 1.
 
 ## Arsitektur
 
@@ -200,7 +203,7 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 npm test
 ```
 
-Ada 96 test (Vitest), yang mencakup:
+Ada 103 test (Vitest), yang mencakup:
 
 - rumus skor dan predikat, termasuk batas 120% dan kasus nol;
 - aturan hierarki unit, transisi status periode, dan menu per role;
@@ -210,7 +213,8 @@ Ada 96 test (Vitest), yang mencakup:
 - workflow lembar KPI: transisi status yang sah dan yang ditolak (termasuk reject di approval 1 maupun 2), generate yang tidak menimpa lembar yang sudah dikirim, dan blast yang ditolak bila bobot belum 100;
 - aturan bobot lembar: tiap item 5–40, total item custom maksimal 30, total tepat 100 untuk submit, dan simpan sementara yang tetap boleh saat total belum 100;
 - pengisian lembar: lembar orang lain tidak bisa diakses, item master tidak bisa dihapus, item custom terhapus bila tidak dikirim lagi, reset lalu undo mengembalikan isian persis, undo hangus setelah ada perubahan, dan submit yang mencatat riwayat serta memberi notifikasi ke atasan 1;
-- persetujuan: hanya atasan pada tahap berjalan (atau penggantinya lewat delegasi) yang bisa memutuskan, approve atasan 1 meneruskan ke atasan 2, approve atasan 2 menyelesaikan lembar, dan reject di atasan 2 dengan catatan per item lalu submit ulang kembali ke atasan 1.
+- persetujuan: hanya atasan pada tahap berjalan (atau penggantinya lewat delegasi) yang bisa memutuskan, approve atasan 1 meneruskan ke atasan 2, approve atasan 2 menyelesaikan lembar, dan reject di atasan 2 dengan catatan per item lalu submit ulang kembali ke atasan 1;
+- tindakan admin: mundurkan satu tahap dengan riwayat dan notifikasi, ganti atasan yang menolak atasan nonaktif, self-approval, atasan 2 kosong saat lembar di approval 2, dan permintaan tanpa perubahan.
 
 Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 

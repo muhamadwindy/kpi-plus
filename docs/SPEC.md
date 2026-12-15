@@ -88,20 +88,28 @@ Role atasan ditentukan dari `approval_routes`, tidak perlu disimpan sebagai role
 ## Alur Lembar KPI
 
 ```
-PREVIEW (admin cek) → SELF_ASSESSMENT (setelah blast) → APPROVAL_1 → APPROVAL_2 → DONE
-                                                          │    ↑         │
-                                    atasan 1 reject ──────┘    │         └────── atasan 2 reject
-                                                          ↓    │ submit ulang    ↓
-                                                         REJECTED ←──────────────┘
+PREVIEW (admin cek)
+   │ blast
+   ▼
+SELF_ASSESSMENT ◄──────────────┐
+   │ pegawai submit            │
+   ▼                           │
+APPROVAL_1 ── reject ──►  REJECTED (kembali ke pegawai untuk revisi)
+   │ setuju                    ▲
+   ▼                           │
+APPROVAL_2 ── reject ──────────┘
+   │ setuju (atau langsung dari APPROVAL_1 bila atasan 2 kosong)
+   ▼
+DONE
 ```
 
-Atasan 1 maupun atasan 2 bisa menolak. Lembar `REJECTED` bisa diedit pegawai seperti saat `SELF_ASSESSMENT`, lalu disubmit ulang dan diperiksa lagi mulai dari atasan 1.
+Atasan 1 maupun atasan 2 bisa menolak. Lembar `REJECTED` kembali ke tahap self assessment: pegawai merevisi seperti saat `SELF_ASSESSMENT`, lalu submit lagi dan alurnya diulang dari atasan 1.
 
 1. **Generate**: admin memilih periode. Sistem membuat lembar untuk setiap pegawai aktif. Item lembar diambil dari `position_kpi` posisi pegawai, dan atasan diambil dari `approval_routes`. Status awal: `PREVIEW`.
 2. **Preview admin**: admin memeriksa item KPI, total bobot (harus 100%), serta atasan 1 dan 2. Admin bisa memperbaiki data lalu generate ulang per pegawai atau semua (hanya lembar yang masih `PREVIEW`).
 3. **Blast**: semua lembar `PREVIEW` dalam periode pindah ke `SELF_ASSESSMENT`. Pegawai mendapat notifikasi.
 4. **Self assessment**: pegawai mengisi realisasi dan bukti dukung, lalu bisa menambah indikator custom. Setelah itu submit.
-5. **Approval 1 → Approval 2**: di kedua tahap, atasan bisa approve atau reject. Reject wajib menyertakan alasan dan bisa berisi komentar per item. Status menjadi `REJECTED`; pegawai memperbaiki lalu submit ulang ke `APPROVAL_1`.
+5. **Approval 1 → Approval 2**: di kedua tahap, atasan bisa approve atau reject. Reject wajib menyertakan alasan dan bisa berisi komentar per item. Status menjadi `REJECTED`; lembar kembali ke pegawai (tahap self assessment) untuk direvisi, lalu disubmit lagi.
 6. Kalau atasan 2 kosong, setelah approval 1 status langsung `DONE`.
 
 ## Fitur

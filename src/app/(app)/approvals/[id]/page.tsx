@@ -6,11 +6,14 @@ import { SheetTimeline } from "@/components/sheet-timeline";
 import { StatusBadge } from "@/components/status-badge";
 import { db } from "@/lib/db";
 import { isPeriodLocked } from "@/lib/domain/period";
+import { previousStatus, STATUS_LABEL } from "@/lib/domain/workflow";
+import { approverOptions } from "@/lib/routes/server";
 import { formatRelative } from "@/lib/format";
 import { sheetAccess } from "@/lib/sheets/access";
 import { actingFor } from "@/lib/sheets/approve";
 import { getSheetDetail, getSheetHistory } from "@/lib/sheets/queries";
 import { requireRole } from "@/lib/viewer";
+import { AdminPanel } from "./admin-panel";
 import { ReviewPanel } from "./review-panel";
 
 export const metadata: Metadata = { title: "Periksa Lembar KPI · KPI Plus" };
@@ -35,12 +38,32 @@ export default async function ApprovalPage({ params }: PageProps<"/approvals/[id
 
   const history = await getSheetHistory(db, id);
 
+  const locked = isPeriodLocked(sheet.period.status);
+  const previous = previousStatus(sheet.status, { hasApprover2: sheet.approver2Id !== null });
+  const adminPanel = roles.isAdmin && !locked && (
+    <AdminPanel
+      sheetId={sheet.id}
+      employeeId={sheet.employeeId}
+      approver1Id={sheet.approver1Id}
+      approver2Id={sheet.approver2Id}
+      rollbackTo={previous ? STATUS_LABEL[previous] : null}
+      canChangeApprovers={sheet.status !== "DONE"}
+      options={await approverOptions(db)}
+    />
+  );
+
   return (
     <div className="grid gap-6">
       <div>
-        <Link href="/approvals" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" aria-hidden /> Persetujuan
-        </Link>
+        {access === "admin" ? (
+          <Link href="/admin/sheets" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-4" aria-hidden /> Monitoring Lembar
+          </Link>
+        ) : (
+          <Link href="/approvals" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-4" aria-hidden /> Persetujuan
+          </Link>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{sheet.employee.name}</h1>
           <StatusBadge status={sheet.status} />
@@ -61,7 +84,8 @@ export default async function ApprovalPage({ params }: PageProps<"/approvals/[id
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <ReviewPanel sheet={sheet} canDecide={canDecide} stage={stage} onBehalfOf={onBehalfOf} />
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <aside className="grid gap-6 lg:sticky lg:top-20 lg:self-start">
+          {adminPanel}
           <SheetTimeline history={history} />
         </aside>
       </div>

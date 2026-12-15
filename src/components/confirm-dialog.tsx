@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-type Result = { error?: string; success?: string };
+type Result = { error?: string; success?: string; fieldErrors?: Record<string, string[] | undefined> };
 
 type Props = {
   open: boolean;
@@ -26,7 +26,9 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
   function confirm() {
     startTransition(async () => {
       const result = await onConfirm();
-      if (result.error) return setError(result.error);
+      // Error yang terkait field (mis. dari validasi server) tetap ditampilkan di dialog.
+      const message = result.error ?? Object.values(result.fieldErrors ?? {}).flat()[0];
+      if (message) return setError(message);
       if (result.success) toast.success(result.success);
       onOpenChange(false);
     });

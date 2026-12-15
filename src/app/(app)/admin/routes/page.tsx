@@ -5,17 +5,16 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { db } from "@/lib/db";
-import { defaultPeriod, getPeriod, listPeriods } from "@/lib/db/queries/periods";
+import { defaultPeriod, listPeriods } from "@/lib/db/queries/periods";
 import { approverOptions, listRoutes } from "@/lib/routes/server";
 import { requireRole } from "@/lib/viewer";
 import { RoutesView } from "./routes-view";
 
 export const metadata: Metadata = { title: "Rute Approval · KPI Plus" };
 
-export default async function RoutesPage({ searchParams }: PageProps<"/admin/routes">) {
+export default async function RoutesPage() {
   await requireRole("admin");
-  const requested = Number((await searchParams).period);
-  const period = (Number.isInteger(requested) && requested > 0 ? await getPeriod(db, requested) : null) ?? (await defaultPeriod(db));
+  const period = await defaultPeriod(db);
 
   const header = (
     <PageHeader
@@ -42,14 +41,17 @@ export default async function RoutesPage({ searchParams }: PageProps<"/admin/rou
     );
   }
 
-  const [periods, rows, options] = await Promise.all([listPeriods(db), listRoutes(db, period.id), approverOptions(db)]);
+  const [periods, options] = await Promise.all([listPeriods(db), approverOptions(db)]);
+  const entries = await Promise.all(
+    periods.map(async (p) => ({ period: { id: p.id, name: p.name, status: p.status }, rows: await listRoutes(db, p.id) })),
+  );
   return (
     <>
       {header}
       <RoutesView
-        period={{ id: period.id, name: period.name, status: period.status }}
+        entries={entries}
+        initialId={period.id}
         periods={periods.map((p) => ({ value: String(p.id), label: p.name }))}
-        rows={rows}
         approvers={options}
       />
     </>

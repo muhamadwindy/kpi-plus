@@ -9,6 +9,7 @@ import {
   GitBranch,
   Handshake,
   LayoutDashboard,
+  ListChecks,
   type LucideIcon,
   ScrollText,
   Send,
@@ -27,6 +28,7 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   period: CalendarRange,
   route: GitBranch,
   generate: Send,
+  monitor: ListChecks,
   audit: ScrollText,
   company: Building2,
 };

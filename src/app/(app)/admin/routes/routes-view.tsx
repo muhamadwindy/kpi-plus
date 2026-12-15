@@ -4,7 +4,7 @@ import { Lock, Pencil, Search, SearchX, Users, Wand2 } from "lucide-react";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
-import { PeriodSelect } from "@/components/period-select";
+import { PeriodSelect, usePeriodChoice } from "@/components/period-select";
 import { SelectField } from "@/components/select-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,14 +16,21 @@ import type { RouteRow } from "@/lib/routes/server";
 import { autoFillRoutesAction, saveRouteAction } from "./actions";
 
 type Option = { value: string; label: string };
-type Props = {
-  period: { id: number; name: string; status: PeriodStatus };
-  periods: Option[];
-  rows: RouteRow[];
-  approvers: Option[];
-};
+type Entry = { period: { id: number; name: string; status: PeriodStatus }; rows: RouteRow[] };
+type Props = { entries: Entry[]; initialId: number; periods: Option[]; approvers: Option[] };
 
-export function RoutesView({ period, periods, rows, approvers }: Props) {
+export function RoutesView({ entries, initialId, periods, approvers }: Props) {
+  const [entry, setPeriodId] = usePeriodChoice(entries, initialId);
+  return <RoutesBody key={entry.period.id} {...entry} periods={periods} approvers={approvers} onPeriodChange={setPeriodId} />;
+}
+
+function RoutesBody({
+  period,
+  periods,
+  rows,
+  approvers,
+  onPeriodChange,
+}: Entry & { periods: Option[]; approvers: Option[]; onPeriodChange: (id: number) => void }) {
   const locked = isPeriodLocked(period.status);
   const [query, setQuery] = useState("");
   const [onlyMissing, setOnlyMissing] = useState(false);
@@ -43,7 +50,7 @@ export function RoutesView({ period, periods, rows, approvers }: Props) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <PeriodSelect value={period.id} options={periods} />
+        <PeriodSelect value={period.id} options={periods} onChange={onPeriodChange} />
         <div className="relative w-full sm:w-64">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
