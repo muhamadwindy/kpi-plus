@@ -2,7 +2,9 @@
 
 Aplikasi manajemen KPI pegawai berbasis **Balanced Scorecard**, dibuat untuk studi kasus bank fiktif **Bank Sulistiyo**. Satu siklus penilaian ditangani dari awal sampai akhir: admin menyiapkan data dan membagikan lembar KPI, pegawai mengisi realisasi, atasan menyetujui atau mengembalikan, dan skor dihitung otomatis.
 
-> **Status: tahap 12 dari 13 selesai.** Semua fitur sudah jalan. Yang tersisa test E2E dan deploy (live demo). Lihat [Progres](#progres).
+**Live demo: [kpi-plus.vercel.app](https://kpi-plus.vercel.app)**, pilih peran lalu langsung masuk tanpa password.
+
+> **Status: tahap 12 dari 13 selesai.** Semua fitur sudah jalan. Yang tersisa test E2E. Lihat [Progres](#progres).
 
 ## Masalah yang dipecahkan
 
@@ -76,7 +78,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 
 ## Akun demo
 
-Di landing page dan halaman masuk, cukup klik peran yang ingin dicoba. Untuk masuk manual, semua akun memakai password `Demo123!`. Live demo belum tersedia; akun ini bisa dipakai setelah menjalankan seed secara lokal.
+Di landing page dan halaman masuk, cukup klik peran yang ingin dicoba. Untuk masuk manual, semua akun memakai password `Demo123!`, di [live demo](https://kpi-plus.vercel.app/login) maupun setelah menjalankan seed secara lokal.
 
 | Email | Peran |
 |---|---|
