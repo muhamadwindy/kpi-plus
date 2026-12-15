@@ -22,6 +22,19 @@ export const changePasswordSchema = z
     message: "Konfirmasi password tidak sama",
   });
 
+export const forgotPasswordSchema = z.object({ email: z.email("Format email tidak valid") });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1).max(200),
+    newPassword: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Konfirmasi password tidak sama",
+  });
+
 export type FormState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;

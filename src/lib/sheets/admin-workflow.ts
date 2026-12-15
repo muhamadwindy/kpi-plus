@@ -1,5 +1,6 @@
 import "server-only";
 import type { SheetStatus } from "@/lib/db/enums";
+import { writeAudit } from "@/lib/db/queries/audit";
 import { notify, type NewNotification } from "@/lib/db/queries/notify";
 import type { Db } from "@/lib/db/types";
 import { isPeriodLocked } from "@/lib/domain/period";
@@ -42,6 +43,7 @@ export async function rollbackSheet(db: Db, sheetId: number, actorId: string, re
   await db.approvalHistory.create({
     data: { sheetId, actorId, action: "ROLLBACK", fromStatus: sheet.status, toStatus: status, note: reason },
   });
+  await writeAudit(db, { actorId, entity: "kpi-sheets", entityId: sheetId, before: { status: sheet.status }, after: { status, reason } });
 
   const year = sheet.period.year;
   const messages: NewNotification[] = [];
@@ -118,6 +120,13 @@ export async function changeApprovers(
       toStatus: sheet.status,
       note: `${changes.join("; ")}. Alasan: ${input.reason}`,
     },
+  });
+  await writeAudit(db, {
+    actorId,
+    entity: "kpi-sheets",
+    entityId: sheetId,
+    before: { approver1Id: sheet.approver1Id, approver2Id: sheet.approver2Id },
+    after: { approver1Id: input.approver1Id, approver2Id: input.approver2Id, reason: input.reason },
   });
 
   const year = sheet.period.year;

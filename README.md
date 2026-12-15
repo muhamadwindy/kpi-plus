@@ -20,15 +20,15 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 8. Approval 1 & 2, reject, riwayat
 - [x] 9. Mundurkan dan ganti workflow
 - [x] 10. Dashboard + export
-- [ ] 11. Audit log, halaman login lengkap, rate limiting, header keamanan
-- [ ] 12. Landing page, login demo sekali klik, tur, papan apresiasi, profil perusahaan, Reset Demo harian
+- [x] 11. Audit log, lupa password, rate limiting, header keamanan, proteksi akun demo
+- [ ] 12. Desain halaman login, landing page, login demo sekali klik, tur, papan apresiasi, profil perusahaan, Reset Demo harian
 - [ ] 13. Test E2E, deploy Vercel
 
 ## Fitur
 
 **Sudah jalan**
 
-- **Login, logout, dan ganti password.** Ganti password otomatis mengeluarkan sesi di perangkat lain. Aturan password: minimal 8 karakter, berisi huruf dan angka.
+- **Login, logout, ganti password, dan lupa password.** Ganti password otomatis mengeluarkan sesi di perangkat lain. Aturan password: minimal 8 karakter, berisi huruf dan angka. Belum ada layanan email, jadi link reset password dicatat di log server.
 - **Navigasi sesuai role.** Peran atasan tidak disimpan di akun, tapi diturunkan dari rute approval. Satu orang bisa sekaligus pegawai dan atasan.
 - **Lonceng notifikasi.** Diperbarui tiap 30 detik tanpa websocket, dan berhenti saat tab tidak dibuka.
 - **Data master**: unit organisasi bertingkat, posisi, pegawai, master KPI, dan mapping posisi → KPI.
@@ -57,6 +57,11 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
   - Atasan: antrean keputusan dan ringkasan status lembar tim.
   - Pegawai: skor dan predikat lembar terbaru, capaian per indikator, dan tren skor antar periode.
   - Export Excel rekap satu periode (tab Ringkasan dan Detail Item), diminta lewat POST.
+- **Audit log.** Perubahan data master dan aksi admin (generate, blast, mundurkan, ganti atasan) beserta nilai sebelum dan sesudahnya, dengan filter per jenis data.
+- **Keamanan.**
+  - Rate limit (Upstash Redis): login 5 kali per 15 menit per IP + email, lupa password 3 kali per jam per email, dan server action 60 kali per menit per sesi. Saat lokal tanpa Upstash dipakai penghitung di memori.
+  - Header keamanan: CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan HSTS.
+  - Password dan email akun demo tidak bisa diubah, baik lewat halaman maupun langsung ke API auth.
 - **URL tetap bersih.** Pilihan periode dan filter disimpan di state browser, tanpa query string maupun cookie.
 - **Sesi login** berakhir setelah 15 menit tanpa aktivitas.
 - **Dark mode** dan tampilan responsif sampai layar HP.
@@ -207,7 +212,7 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 npm test
 ```
 
-Ada 111 test (Vitest), yang mencakup:
+Ada 117 test (Vitest), yang mencakup:
 
 - rumus skor dan predikat, termasuk batas 120% dan kasus nol;
 - aturan hierarki unit, transisi status periode, dan menu per role;
@@ -219,7 +224,8 @@ Ada 111 test (Vitest), yang mencakup:
 - pengisian lembar: lembar orang lain tidak bisa diakses, item master tidak bisa dihapus, item custom terhapus bila tidak dikirim lagi, reset lalu undo mengembalikan isian persis, undo hangus setelah ada perubahan, dan submit yang mencatat riwayat serta memberi notifikasi ke atasan 1;
 - persetujuan: hanya atasan pada tahap berjalan (atau penggantinya lewat delegasi) yang bisa memutuskan, approve atasan 1 meneruskan ke atasan 2, approve atasan 2 menyelesaikan lembar, dan reject di atasan 2 dengan catatan per item lalu submit ulang kembali ke atasan 1;
 - tindakan admin: mundurkan satu tahap dengan riwayat dan notifikasi, ganti atasan yang menolak atasan nonaktif, self-approval, atasan 2 kosong saat lembar di approval 2, dan permintaan tanpa perubahan;
-- dashboard dan export: rata-rata per kelompok, distribusi predikat, capaian perspektif yang dibatasi 120%, deteksi lembar tertahan, tren skor pegawai, dan isi file Excel yang cocok dengan jumlah lembar dan indikator.
+- dashboard dan export: rata-rata per kelompok, distribusi predikat, capaian perspektif yang dibatasi 120%, deteksi lembar tertahan, tren skor pegawai, dan isi file Excel yang cocok dengan jumlah lembar dan indikator;
+- keamanan dan audit: rate limit menolak percobaan ke-6 lalu membuka lagi setelah jendela waktu lewat, kunci berbeda dihitung terpisah, diff audit hanya menampilkan field yang berubah, dan aksi mundurkan tercatat di audit log.
 
 Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 

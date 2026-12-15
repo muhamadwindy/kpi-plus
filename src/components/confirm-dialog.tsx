@@ -25,7 +25,13 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
 
   function confirm() {
     startTransition(async () => {
-      const result = await onConfirm();
+      let result: Result;
+      try {
+        result = await onConfirm();
+      } catch {
+        // Mis. HTTP 429 dari rate limit atau koneksi putus: action tidak sempat mengembalikan hasil.
+        return setError("Permintaan tidak bisa diproses. Tunggu sebentar lalu coba lagi.");
+      }
       // Error yang terkait field (mis. dari validasi server) tetap ditampilkan di dialog.
       const message = result.error ?? Object.values(result.fieldErrors ?? {}).flat()[0];
       if (message) return setError(message);

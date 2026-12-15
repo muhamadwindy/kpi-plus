@@ -1,5 +1,6 @@
 import "server-only";
 import { num } from "@/lib/db/convert";
+import { writeAudit } from "@/lib/db/queries/audit";
 import { getPeriod } from "@/lib/db/queries/periods";
 import { notify } from "@/lib/db/queries/notify";
 import type { Db } from "@/lib/db/types";
@@ -124,6 +125,7 @@ export async function generateSheets(db: Db, periodId: number, actorId: string, 
       },
     });
   }
+  await writeAudit(db, { actorId, entity: "generate", entityId: periodId, before: null, after: { employeeId: employeeId ?? "semua", ...result } });
   return result;
 }
 
@@ -221,5 +223,6 @@ export async function blastSheets(db: Db, periodId: number, actorId: string) {
       link: `/sheets/${o.id}`,
     })),
   );
+  await writeAudit(db, { actorId, entity: "blast", entityId: periodId, before: null, after: { blasted: ids.length } });
   return { blasted: ids.length };
 }

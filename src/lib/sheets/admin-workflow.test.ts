@@ -34,6 +34,13 @@ describe("mundurkan workflow", () => {
       where: { userId: approver1.userId!, title: "Lembar KPI kembali menunggu persetujuan" },
     });
     expect(note?.body).toMatch(/salah menyetujui/);
+
+    const audit = await db.auditLog.findFirstOrThrow({ where: { entity: "kpi-sheets", entityId: String(sheet.id) }, orderBy: { id: "desc" } });
+    expect(audit).toMatchObject({
+      actorId: ADMIN,
+      before: { status: "APPROVAL_2" },
+      after: { status: "APPROVAL_1", reason: "Atasan 1 salah menyetujui." },
+    });
   });
 
   it("lembar selesai bisa dimundurkan ke tahap persetujuan terakhirnya", async () => {

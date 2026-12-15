@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,9 @@ export function LoginForm() {
       <Button type="submit" disabled={pending}>
         {pending ? "Memproses…" : "Masuk"}
       </Button>
+      <Link href="/forgot-password" className="justify-self-start text-sm text-primary underline-offset-2 hover:underline">
+        Lupa password?
+      </Link>
     </form>
   );
 }
