@@ -2,6 +2,7 @@ import "server-only";
 import { num } from "@/lib/db/convert";
 import { toPeriodRow } from "@/lib/db/queries/periods";
 import type { Db } from "@/lib/db/types";
+import { actingFor } from "./approve";
 
 /** Lembar milik satu pegawai di semua periode, terbaru dulu. Lembar yang masih preview admin disembunyikan. */
 export async function listOwnSheets(db: Db, employeeId: number) {
@@ -85,6 +86,82 @@ export async function getSheetDetail(db: Db, sheetId: number) {
     })),
   };
 }
+
+/** Riwayat lengkap satu lembar, lama ke baru. */
+export async function getSheetHistory(db: Db, sheetId: number) {
+  return db.approvalHistory.findMany({
+    where: { sheetId },
+    select: { id: true, action: true, fromStatus: true, toStatus: true, note: true, createdAt: true, actor: { select: { name: true } } },
+    orderBy: { id: "asc" },
+  });
+}
+
+export type SheetHistory = Awaited<ReturnType<typeof getSheetHistory>>;
+
+/**
+ * Lembar yang menjadi urusan seorang atasan: yang menunggu keputusannya sekarang (termasuk atas nama
+ * atasan yang mendelegasikan kepadanya), dan semua lembar timnya di periode yang belum ditutup.
+ */
+export async function listApprovals(db: Db, employeeId: number) {
+  const acting = await actingFor(db, employeeId);
+  const select = {
+    id: true,
+    status: true,
+    score: true,
+    gradeLabel: true,
+    submittedAt: true,
+    updatedAt: true,
+    approver1Id: true,
+    approver2Id: true,
+    employee: { select: { name: true, nip: true } },
+    position: { select: { name: true } },
+    period: { select: { name: true } },
+  } as const;
+
+  const [waiting, team] = await Promise.all([
+    db.kpiSheet.findMany({
+      select,
+      where: {
+        period: { status: { not: "CLOSED" } },
+        OR: [
+          { status: "APPROVAL_1", approver1Id: { in: acting } },
+          { status: "APPROVAL_2", approver2Id: { in: acting } },
+        ],
+      },
+      orderBy: { submittedAt: "asc" },
+    }),
+    db.kpiSheet.findMany({
+      select,
+      where: {
+        period: { status: { not: "CLOSED" } },
+        status: { notIn: ["DRAFT", "PREVIEW"] },
+        OR: [{ approver1Id: employeeId }, { approver2Id: employeeId }],
+      },
+      orderBy: { employee: { nip: "asc" } },
+    }),
+  ]);
+
+  const shape = (s: (typeof waiting)[number]) => {
+    const stageApprover = s.status === "APPROVAL_1" ? s.approver1Id : s.approver2Id;
+    return {
+      id: s.id,
+      status: s.status,
+      score: num(s.score),
+      gradeLabel: s.gradeLabel,
+      submittedAt: s.submittedAt,
+      updatedAt: s.updatedAt,
+      name: s.employee.name,
+      nip: s.employee.nip,
+      position: s.position.name,
+      period: s.period.name,
+      // Diputuskan atas nama atasan lain lewat delegasi.
+      onBehalf: stageApprover !== employeeId,
+    };
+  };
+  return { waiting: waiting.map(shape), team: team.map(shape) };
+}
+
+export type ApprovalRow = Awaited<ReturnType<typeof listApprovals>>["waiting"][number];
 
 export type SheetDetail = NonNullable<Awaited<ReturnType<typeof getSheetDetail>>>;
 export type SheetDetailItem = SheetDetail["items"][number];

@@ -17,7 +17,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 5. Periode, rute approval, delegasi
 - [x] 6. Generate → preview admin → blast
 - [x] 7. Lembar KPI pegawai: realisasi, item custom, bukti dukung, reset/undo, submit
-- [ ] 8. Approval 1 & 2, reject, riwayat
+- [x] 8. Approval 1 & 2, reject, riwayat
 - [ ] 9. Mundurkan dan ganti workflow
 - [ ] 10. Dashboard + export
 - [ ] 11. Audit log, halaman login lengkap, rate limiting, header keamanan
@@ -45,12 +45,16 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
   - Bukti dukung (PDF/gambar, maksimal 4 MB) disimpan private dan hanya bisa dibuka pemilik lembar, atasannya, dan admin.
   - Reset isian bisa dibatalkan selama belum ada perubahan lain.
   - Setiap aksi yang mengubah status meminta konfirmasi dan mengirim notifikasi ke pihak terkait.
+- **Persetujuan atasan 1 dan 2.**
+  - Atasan melihat antrean yang menunggu keputusannya, termasuk lembar atas nama atasan yang sedang mendelegasikan kepadanya.
+  - Setujui dengan catatan opsional, atau kembalikan dengan alasan wajib dan catatan per indikator. Penolakan bisa terjadi di atasan 1 maupun atasan 2, dan pemeriksaan setelah submit ulang dimulai lagi dari atasan 1.
+  - Riwayat per lembar: siapa melakukan apa, kapan, perpindahan statusnya, dan catatannya.
 - **Sesi login** berakhir setelah 15 menit tanpa aktivitas.
 - **Dark mode** dan tampilan responsif sampai layar HP.
 
 **Direncanakan**
 
-- Persetujuan atasan 1 dan 2, penolakan dengan catatan per item, dan riwayat lengkap.
+- Mundurkan workflow dan ganti atasan oleh admin.
 - Dashboard admin, atasan, dan pegawai, plus export Excel.
 - Akun demo yang bisa login sekali klik, dengan data yang direset tiap hari.
 
@@ -196,7 +200,7 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 npm test
 ```
 
-Ada 90 test (Vitest), yang mencakup:
+Ada 96 test (Vitest), yang mencakup:
 
 - rumus skor dan predikat, termasuk batas 120% dan kasus nol;
 - aturan hierarki unit, transisi status periode, dan menu per role;
@@ -205,7 +209,8 @@ Ada 90 test (Vitest), yang mencakup:
 - data master: import ulang file seed, rollback saat ada baris salah, urutan unit induk, sinkronisasi akun pegawai, proteksi hapus, dan export CSV yang aman dari formula injection;
 - workflow lembar KPI: transisi status yang sah dan yang ditolak (termasuk reject di approval 1 maupun 2), generate yang tidak menimpa lembar yang sudah dikirim, dan blast yang ditolak bila bobot belum 100;
 - aturan bobot lembar: tiap item 5–40, total item custom maksimal 30, total tepat 100 untuk submit, dan simpan sementara yang tetap boleh saat total belum 100;
-- pengisian lembar: lembar orang lain tidak bisa diakses, item master tidak bisa dihapus, item custom terhapus bila tidak dikirim lagi, reset lalu undo mengembalikan isian persis, undo hangus setelah ada perubahan, dan submit yang mencatat riwayat serta memberi notifikasi ke atasan 1.
+- pengisian lembar: lembar orang lain tidak bisa diakses, item master tidak bisa dihapus, item custom terhapus bila tidak dikirim lagi, reset lalu undo mengembalikan isian persis, undo hangus setelah ada perubahan, dan submit yang mencatat riwayat serta memberi notifikasi ke atasan 1;
+- persetujuan: hanya atasan pada tahap berjalan (atau penggantinya lewat delegasi) yang bisa memutuskan, approve atasan 1 meneruskan ke atasan 2, approve atasan 2 menyelesaikan lembar, dan reject di atasan 2 dengan catatan per item lalu submit ulang kembali ke atasan 1.
 
 Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 

@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GradeBadge } from "@/components/grade-badge";
+import { SheetTimeline } from "@/components/sheet-timeline";
 import { StatusBadge } from "@/components/status-badge";
 import { db } from "@/lib/db";
 import { isPeriodLocked } from "@/lib/domain/period";
 import { EDITABLE_BY_EMPLOYEE } from "@/lib/domain/workflow";
 import { formatDate, formatRelative } from "@/lib/format";
-import { getSheetDetail } from "@/lib/sheets/queries";
+import { getSheetDetail, getSheetHistory } from "@/lib/sheets/queries";
 import { requireRole } from "@/lib/viewer";
 import { SheetForm } from "./sheet-form";
 
@@ -74,6 +75,10 @@ export default async function SheetPage({ params }: PageProps<"/sheets/[id]">) {
       )}
 
       <SheetForm key={version} sheet={sheet} editable={editable} />
+
+      <div className="max-w-2xl">
+        <SheetTimeline history={await getSheetHistory(db, sheet.id)} />
+      </div>
     </div>
   );
 }
