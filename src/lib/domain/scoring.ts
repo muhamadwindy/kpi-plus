@@ -67,7 +67,3 @@ export function gradeByLabel(label: string): Grade | undefined {
 export function totalWeight(items: { weight: number }[]): number {
   return round2(items.reduce((sum, i) => sum + i.weight, 0));
 }
-
-export function isWeightComplete(items: { weight: number }[]): boolean {
-  return totalWeight(items) === 100;
-}

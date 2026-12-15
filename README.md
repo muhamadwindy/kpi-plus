@@ -1,4 +1,4 @@
-﻿# KPI Plus
+# KPI Plus
 
 Aplikasi manajemen KPI pegawai berbasis **Balanced Scorecard**, dibuat untuk studi kasus bank fiktif **Bank Sulistiyo**. Satu siklus penilaian ditangani dari awal sampai akhir: admin menyiapkan data dan membagikan lembar KPI, pegawai mengisi realisasi, atasan menyetujui atau mengembalikan, dan skor dihitung otomatis.
 
@@ -15,8 +15,8 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 3. Layout, navigasi per role, lonceng notifikasi
 - [x] 4. CRUD data master + import/export CSV & Excel
 - [x] 5. Periode, rute approval, delegasi
-- [x] 6. Generate â†’ preview admin â†’ blast
-- [ ] 7. Lembar KPI pegawai: realisasi, item custom, bukti dukung, reset/undo, submit
+- [x] 6. Generate → preview admin → blast
+- [x] 7. Lembar KPI pegawai: realisasi, item custom, bukti dukung, reset/undo, submit
 - [ ] 8. Approval 1 & 2, reject, riwayat
 - [ ] 9. Mundurkan dan ganti workflow
 - [ ] 10. Dashboard + export
@@ -31,19 +31,26 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - **Login, logout, dan ganti password.** Ganti password otomatis mengeluarkan sesi di perangkat lain. Aturan password: minimal 8 karakter, berisi huruf dan angka.
 - **Navigasi sesuai role.** Peran atasan tidak disimpan di akun, tapi diturunkan dari rute approval. Satu orang bisa sekaligus pegawai dan atasan.
 - **Lonceng notifikasi.** Diperbarui tiap 30 detik tanpa websocket, dan berhenti saat tab tidak dibuka.
-- **Data master**: unit organisasi bertingkat, posisi, pegawai, master KPI, dan mapping posisi â†’ KPI.
+- **Data master**: unit organisasi bertingkat, posisi, pegawai, master KPI, dan mapping posisi → KPI.
   - Import CSV/Excel bersifat semua-atau-tidak-sama-sekali: satu baris salah membatalkan seluruh file, dan error ditampilkan per nomor baris.
   - Format import sama dengan file di folder [`seed/`](seed/), jadi hasil export bisa di-import ulang.
   - Setiap perubahan tercatat di audit log beserta kondisi sebelum dan sesudahnya.
-- **Periode penilaian.** Statusnya Draf â†’ Berjalan â†’ Ditutup. Setelah ditutup, lembar dan rute terkunci, dan hanya admin yang bisa membukanya kembali.
+- **Periode penilaian.** Statusnya Draf → Berjalan → Ditutup. Setelah ditutup, lembar dan rute terkunci, dan hanya admin yang bisa membukanya kembali.
 - **Rute approval otomatis.** Atasan 1 dan 2 diturunkan dari struktur organisasi (jabatan kosong dilewati), lalu bisa diubah manual per pegawai.
 - **Delegasi.** Atasan menunjuk pengganti untuk rentang tanggal tertentu. Rentang yang bertabrakan ditolak.
+- **Generate, preview, dan blast.** Admin membuat lembar dari data master, memeriksanya, lalu mengirim ke semua pegawai sekaligus. Pegawai mendapat notifikasi.
+- **Lembar KPI pegawai.**
+  - Nama, target, dan polaritas item master terkunci. Pegawai mengisi realisasi dan boleh membagi ulang bobot.
+  - Pegawai bisa menambah indikator custom. Bobot tiap item 5–40, total custom maksimal 30, dan total harus tepat 100 sebelum submit. Total bobot dan skor sementara tampil langsung saat mengetik.
+  - Bukti dukung (PDF/gambar, maksimal 4 MB) disimpan private dan hanya bisa dibuka pemilik lembar, atasannya, dan admin.
+  - Reset isian bisa dibatalkan selama belum ada perubahan lain.
+  - Setiap aksi yang mengubah status meminta konfirmasi dan mengirim notifikasi ke pihak terkait.
+- **Sesi login** berakhir setelah 15 menit tanpa aktivitas.
 - **Dark mode** dan tampilan responsif sampai layar HP.
 
 **Direncanakan**
 
-- Alur lembar KPI lengkap, dengan item master yang terkunci dan item custom dari pegawai.
-- Upload bukti dukung, serta reset isian dengan undo.
+- Persetujuan atasan 1 dan 2, penolakan dengan catatan per item, dan riwayat lengkap.
 - Dashboard admin, atasan, dan pegawai, plus export Excel.
 - Akun demo yang bisa login sekali klik, dengan data yang direset tiap hari.
 
@@ -64,19 +71,20 @@ Setiap KPI masuk ke salah satu dari empat perspektif Balanced Scorecard: **Finan
 
 | Komponen | Rumus |
 |---|---|
-| Capaian (makin tinggi makin baik) | realisasi Ã· target |
-| Capaian (makin rendah makin baik) | target Ã· realisasi |
+| Capaian (makin tinggi makin baik) | realisasi ÷ target |
+| Capaian (makin rendah makin baik) | target ÷ realisasi |
 | Batas capaian | maksimal 120% |
-| Skor item | capaian Ã— bobot |
-| Skor lembar | jumlah skor item (total bobot wajib 100) |
+| Skor item | capaian × bobot |
+| Skor lembar | jumlah skor item |
+| Bobot | tiap item 5–40, total item custom maksimal 30, total semua item tepat 100 |
 
 | Predikat | Skor | Warna di aplikasi |
 |---|---|---|
-| ðŸŸ¡ **Istimewa** | â‰¥ 110 | emas |
-| ðŸŸ¢ **Sangat Baik** | â‰¥ 100 | hijau |
-| ðŸ”µ **Baik** | â‰¥ 90 | biru |
-| ðŸŸ  **Cukup** | â‰¥ 75 | oranye |
-| ðŸ”´ **Kurang** | < 75 | merah |
+| 🟡 **Istimewa** | ≥ 110 | emas |
+| 🟢 **Sangat Baik** | ≥ 100 | hijau |
+| 🔵 **Baik** | ≥ 90 | biru |
+| 🟠 **Cukup** | ≥ 75 | oranye |
+| 🔴 **Kurang** | < 75 | merah |
 
 Rumus ini ada di satu tempat, [`src/lib/domain/scoring.ts`](src/lib/domain/scoring.ts), dan dipakai bersama oleh aplikasi dan seed.
 
@@ -164,6 +172,7 @@ npm install
 
 cp .env.example .env.local
 # Isi DATABASE_URL, BETTER_AUTH_SECRET (openssl rand -base64 32), BETTER_AUTH_URL=http://localhost:3000
+# BLOB_READ_WRITE_TOKEN opsional saat lokal: tanpa token, bukti dukung disimpan di folder .uploads/
 
 npm run db:migrate   # buat tabel dari file migrasi
 npm run db:seed      # isi data master + data demo 2025/2026
@@ -187,14 +196,16 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 npm test
 ```
 
-Ada 69 test (Vitest), yang mencakup:
+Ada 90 test (Vitest), yang mencakup:
 
 - rumus skor dan predikat, termasuk batas 120% dan kasus nol;
 - aturan hierarki unit, transisi status periode, dan menu per role;
 - rute approval: hasil isi otomatis dari struktur organisasi identik dengan `approval_routes.csv`, rute manual tidak tertimpa kecuali diminta, dan delegasi yang bertabrakan ditolak;
 - seed: jumlah data, bobot 100 per posisi, password demo, status campuran 2026, riwayat yang konsisten dengan status, dan hasil yang identik saat seed diulang;
 - data master: import ulang file seed, rollback saat ada baris salah, urutan unit induk, sinkronisasi akun pegawai, proteksi hapus, dan export CSV yang aman dari formula injection;
-- workflow lembar KPI: transisi status yang sah dan yang ditolak (termasuk reject di approval 1 maupun 2), generate yang tidak menimpa lembar yang sudah dikirim, dan blast yang ditolak bila bobot belum 100.
+- workflow lembar KPI: transisi status yang sah dan yang ditolak (termasuk reject di approval 1 maupun 2), generate yang tidak menimpa lembar yang sudah dikirim, dan blast yang ditolak bila bobot belum 100;
+- aturan bobot lembar: tiap item 5–40, total item custom maksimal 30, total tepat 100 untuk submit, dan simpan sementara yang tetap boleh saat total belum 100;
+- pengisian lembar: lembar orang lain tidak bisa diakses, item master tidak bisa dihapus, item custom terhapus bila tidak dikirim lagi, reset lalu undo mengembalikan isian persis, undo hangus setelah ada perubahan, dan submit yang mencatat riwayat serta memberi notifikasi ke atasan 1.
 
 Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 
@@ -202,17 +213,17 @@ Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 
 ```
 src/
-â”œâ”€â”€ app/
-â”‚   â”œâ”€â”€ (auth)/          login + server action auth
-â”‚   â”œâ”€â”€ (app)/           halaman setelah login (dashboard, admin, lembar, persetujuan)
-â”‚   â””â”€â”€ api/             auth, notifikasi, export
-â”œâ”€â”€ components/          UI bersama + komponen shadcn di components/ui
-â”œâ”€â”€ lib/
-â”‚   â”œâ”€â”€ domain/          aturan bisnis murni (skor, hierarki unit)
-â”‚   â”œâ”€â”€ db/              client Prisma, query, seed
-â”‚   â”œâ”€â”€ master/          definisi + logika server data master
-â”‚   â””â”€â”€ viewer.ts        user aktif, role, requireRole
-â””â”€â”€ proxy.ts             redirect ke /login jika belum masuk
+├── app/
+│   ├── (auth)/          login + server action auth
+│   ├── (app)/           halaman setelah login (dashboard, admin, lembar, persetujuan)
+│   └── api/             auth, notifikasi, export
+├── components/          UI bersama + komponen shadcn di components/ui
+├── lib/
+│   ├── domain/          aturan bisnis murni (skor, hierarki unit)
+│   ├── db/              client Prisma, query, seed
+│   ├── master/          definisi + logika server data master
+│   └── viewer.ts        user aktif, role, requireRole
+└── proxy.ts             redirect ke /login jika belum masuk
 prisma/                  schema.prisma + file migrasi SQL
 seed/                    CSV sumber data master
 docs/SPEC.md             spesifikasi lengkap

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Prisma client (dibuat ulang oleh prisma generate)
 /src/generated/
+
+# File bukti dukung saat development tanpa Vercel Blob
+/.uploads/

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { achievement, gradeByLabel, gradeLabel, gradeOf, isWeightComplete, itemScore, sheetScore } from "./scoring";
+import { achievement, gradeByLabel, gradeLabel, gradeOf, itemScore, sheetScore } from "./scoring";
 
 describe("achievement", () => {
   it("HIGHER_BETTER = realisasi / target", () => {
@@ -65,12 +65,5 @@ describe("data predikat", () => {
     expect(gradeByLabel("Sangat Baik")?.key).toBe("sangat-baik");
     expect(gradeByLabel("Tidak ada")).toBeUndefined();
     expect(gradeOf(-5).key).toBe("kurang");
-  });
-});
-
-describe("bobot", () => {
-  it("harus tepat 100", () => {
-    expect(isWeightComplete([{ weight: 33.33 }, { weight: 33.33 }, { weight: 33.34 }])).toBe(true);
-    expect(isWeightComplete([{ weight: 50 }, { weight: 40 }])).toBe(false);
   });
 });

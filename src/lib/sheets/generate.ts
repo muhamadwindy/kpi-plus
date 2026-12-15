@@ -4,7 +4,7 @@ import { getPeriod } from "@/lib/db/queries/periods";
 import { notify } from "@/lib/db/queries/notify";
 import type { Db } from "@/lib/db/types";
 import { isPeriodLocked } from "@/lib/domain/period";
-import { totalWeight } from "@/lib/domain/scoring";
+import { checkWeights } from "@/lib/domain/weights";
 import { nextStatus } from "@/lib/domain/workflow";
 import { formatDate } from "@/lib/format";
 import { MasterError } from "@/lib/master/server/common";
@@ -164,11 +164,10 @@ export async function getPreview(db: Db, periodId: number) {
   const preview = sheets
     .filter((s) => s.status === "PREVIEW")
     .map((s) => {
-      const weight = totalWeight(s.items);
-      const issues: string[] = [];
-      if (s.items.length === 0) issues.push("Posisi belum punya KPI");
-      else if (weight !== 100) issues.push(`Total bobot ${weight}, harus 100`);
-      return { ...s, weight, issues };
+      // Aturan yang sama dengan saat pegawai submit, supaya lembar yang di-blast tidak langsung bermasalah.
+      const check = checkWeights(s.items.map((i) => ({ source: "MASTER" as const, weight: i.weight })));
+      const issues = s.items.length === 0 ? ["Posisi belum punya KPI"] : [...new Set(check.itemErrors.values())].concat(check.errors);
+      return { ...s, weight: check.total, issues };
     });
 
   const counts: Record<string, number> = {};

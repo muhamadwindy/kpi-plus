@@ -4,17 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { toFormError } from "@/lib/action-errors";
 import { db } from "@/lib/db";
-import { WorkflowError } from "@/lib/domain/workflow";
 import { blastSheets, generateSheets } from "@/lib/sheets/generate";
 import type { FormState } from "@/lib/validation/auth";
 import { requireRole } from "@/lib/viewer";
 
 const idSchema = z.coerce.number().int().positive();
-
-function fail(err: unknown, context: string): FormState {
-  if (err instanceof WorkflowError) return { error: err.message };
-  return toFormError(err, context);
-}
 
 export async function generateAction(periodId: number, employeeId?: number): Promise<FormState> {
   const { user } = await requireRole("admin");
@@ -28,7 +22,7 @@ export async function generateAction(periodId: number, employeeId?: number): Pro
     if (r.skipped) parts.push(`${r.skipped} sudah berjalan (dilewati)`);
     return { success: `Generate selesai: ${parts.join(", ")}.` };
   } catch (err) {
-    return fail(err, "generateAction");
+    return toFormError(err, "generateAction");
   }
 }
 
@@ -39,6 +33,6 @@ export async function blastAction(periodId: number): Promise<FormState> {
     revalidatePath("/admin/generate");
     return { success: `${r.blasted} lembar dikirim ke pegawai. Notifikasi sudah terkirim.` };
   } catch (err) {
-    return fail(err, "blastAction");
+    return toFormError(err, "blastAction");
   }
 }

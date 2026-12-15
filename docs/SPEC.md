@@ -126,8 +126,9 @@ Atasan 1 maupun atasan 2 bisa menolak. Lembar `REJECTED` bisa diedit pegawai sep
 - Delegasi: atasan menunjuk pengganti sementara untuk rentang tanggal tertentu.
 
 ### Lembar KPI pegawai
-- Item dari master **terkunci**: nama, bobot, dan target tidak bisa diubah. Pegawai hanya mengisi realisasi.
-- Item **custom** ditambah pegawai dan bisa di-CRUD penuh selama status `SELF_ASSESSMENT`.
+- Item dari master: nama, target, dan polaritas **terkunci**. Pegawai mengisi realisasi dan boleh **membagi ulang bobotnya**.
+- Item **custom** ditambah pegawai dan bisa di-CRUD penuh (nama, perspektif, satuan, polaritas, bobot, target, realisasi) selama status `SELF_ASSESSMENT` atau `REJECTED`.
+- Aturan bobot (lihat bagian Skor) berlaku untuk item master dan custom sekaligus. Total bobot ditampilkan real-time di lembar, merah bila belum tepat 100.
 - Upload bukti dukung per item (Vercel Blob atau penyimpanan lain; maksimal beberapa MB).
 - **Reset isian**: kosongkan semua realisasi dan item custom. Sebelum reset, kondisi lama disimpan ke snapshot.
 - **Undo reset**: kembalikan dari snapshot terakhir. Undo hanya tersedia sampai ada perubahan berikutnya.
@@ -146,7 +147,10 @@ Atasan 1 maupun atasan 2 bisa menolak. Lembar `REJECTED` bisa diedit pegawai sep
   - ≥ 75: Cukup
   - < 75: Kurang
 - Setiap predikat punya warna sendiri yang konsisten di semua halaman (komponen `GradeBadge`): Istimewa emas, Sangat Baik hijau, Baik biru, Cukup oranye, Kurang merah.
-- Validasi: total bobot item = 100% sebelum submit.
+- Aturan bobot (satu fungsi `checkWeights` di `lib/domain/weights.ts`, dipakai indikator di form dan server action):
+  - Bobot tiap item minimal 5, maksimal 40.
+  - Total bobot item custom maksimal 30.
+  - Total bobot semua item wajib tepat 100 untuk bisa submit. Lembar boleh disimpan sementara walau total belum 100.
 
 ### Workflow admin
 - **Mundurkan workflow**: kembalikan lembar ke status sebelumnya (misalnya dari `APPROVAL_2` ke `APPROVAL_1`) dengan alasan.
