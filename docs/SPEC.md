@@ -27,7 +27,7 @@ Nama folder sengaja `source`, bukan `app`, supaya tidak tertukar dengan folder `
 - Better Auth: login, logout, ganti password, lupa/reset password
 - shadcn/ui + Tailwind
 - Deploy ke Vercel
-- Upstash Redis (rate limiting), Vercel Blob (upload), Vercel Cron (reset demo harian)
+- Upstash Redis (rate limiting), Vercel Blob (upload)
 - Konfigurasi lewat `.env`:
   - `DATABASE_URL`
   - `BETTER_AUTH_SECRET`
@@ -35,7 +35,6 @@ Nama folder sengaja `source`, bukan `app`, supaya tidak tertukar dengan folder `
   - `UPSTASH_REDIS_REST_URL`
   - `UPSTASH_REDIS_REST_TOKEN`
   - `BLOB_READ_WRITE_TOKEN`
-  - `CRON_SECRET`
 
 ## Prinsip Kode (pendekatan senior programmer)
 
@@ -203,7 +202,6 @@ Atasan 1 maupun atasan 2 bisa menolak. Lembar `REJECTED` kembali ke tahap self a
 - **Data demo hidup**: seed lembar KPI 2025 (semua `DONE`) dan 2026 dalam campuran status (`SELF_ASSESSMENT`, `APPROVAL_1`, `APPROVAL_2`, `REJECTED`, `DONE`). Tujuannya supaya dashboard langsung terisi.
 - **Reset Demo** (tombol di menu admin):
   - Menghapus semua data transaksi lalu menjalankan seed ulang.
-  - Juga dijalankan otomatis setiap hari lewat Vercel Cron.
 
 ### Semangat sukses
 - Confetti ringan saat lembar final disetujui atau skor ≥ 100.
@@ -335,7 +333,7 @@ Akun demo yang ditampilkan di halaman login:
 9. Mundurkan/ganti workflow.
 10. Dashboard + export.
 11. Audit log, halaman login (BSC/SMART + akun demo), keamanan (rate limit, header, otorisasi).
-12. Landing page, login demo sekali klik, tur, confetti, papan apresiasi, profil perusahaan, halaman Tentang, Reset Demo + cron.
+12. Landing page, login demo sekali klik, tur, confetti, papan apresiasi, profil perusahaan, halaman Tentang, Reset Demo.
 13. Test unit + E2E, README, deploy Vercel.
 
 ## Batasan
