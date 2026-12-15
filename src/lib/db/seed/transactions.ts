@@ -14,7 +14,7 @@ import type { SheetStatus } from "@/lib/db/schema/enums";
 import { gradeLabel, scoreItem, sheetScore } from "@/lib/domain/scoring";
 import { readCsv } from "./csv";
 import { createRandom } from "./random";
-import type { Db } from "./types";
+import type { Db } from "@/lib/db/types";
 
 const RANDOM_SEED = 20260101;
 

@@ -8,8 +8,13 @@ async function main() {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL belum diisi di .env.local");
   const { db } = await import("@/lib/db");
   const { runSeed } = await import("@/lib/db/seed");
-  await runSeed(db, path.join(process.cwd(), "seed"));
-  process.stdout.write("Seed selesai.\n");
+  try {
+    // Satu transaksi: kalau gagal di tengah, data lama tidak hilang.
+    await db.transaction((tx) => runSeed(tx, path.join(process.cwd(), "seed")));
+    process.stdout.write("Seed selesai.\n");
+  } finally {
+    await db.$client.end();
+  }
 }
 
 main().catch((err) => {

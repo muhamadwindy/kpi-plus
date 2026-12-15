@@ -1,17 +1,12 @@
 // Menjalankan migrasi asli + seed di PGlite (Postgres in-process), tanpa butuh Neon.
-import { PGlite } from "@electric-sql/pglite";
 import { verifyPassword } from "better-auth/crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
-import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema";
+import { createTestDb, SEED_DIR } from "@/test/db";
 import { DEMO_PASSWORD, runSeed } from ".";
 
-const root = process.cwd();
-const client = new PGlite();
-const db = drizzle(client, { schema });
+let db: Awaited<ReturnType<typeof createTestDb>>;
 
 async function snapshot() {
   return db
@@ -22,8 +17,7 @@ async function snapshot() {
 }
 
 beforeAll(async () => {
-  await migrate(db, { migrationsFolder: path.join(root, "drizzle") });
-  await runSeed(db, path.join(root, "seed"));
+  db = await createTestDb();
 });
 
 describe("seed", () => {
@@ -94,7 +88,7 @@ describe("seed", () => {
 
   it("deterministik: seed ulang menghasilkan data yang sama", async () => {
     const before = await snapshot();
-    await runSeed(db, path.join(root, "seed"));
+    await runSeed(db, SEED_DIR);
     expect(await snapshot()).toEqual(before);
   });
 });

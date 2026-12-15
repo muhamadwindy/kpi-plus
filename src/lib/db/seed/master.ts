@@ -10,7 +10,7 @@ import {
 } from "@/lib/db/schema";
 import type { Perspective, Polarity } from "@/lib/db/schema/enums";
 import { readCsv } from "./csv";
-import type { Db } from "./types";
+import type { Db } from "@/lib/db/types";
 
 export const DEMO_PASSWORD = "Demo123!";
 export const ADMIN_EMAIL = "admin@banksulistiyo.id";

@@ -1,7 +1,8 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { redirect } from "next/navigation";
+import { ENTITIES } from "@/lib/master/entities";
 import { requireRole } from "@/lib/viewer";
 
-export default async function Page() {
+export default async function MasterIndexPage() {
   await requireRole("admin");
-  return <ComingSoon title="Data Master" stage={4} />;
+  redirect(`/admin/master/${ENTITIES[0].key}`);
 }

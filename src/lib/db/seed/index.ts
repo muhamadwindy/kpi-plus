@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { companyProfile } from "@/lib/db/schema";
 import { seedMaster } from "./master";
 import { seedTransactions } from "./transactions";
-import type { Db } from "./types";
+import type { Db } from "@/lib/db/types";
 
 export { DEMO_PASSWORD } from "./master";
 
