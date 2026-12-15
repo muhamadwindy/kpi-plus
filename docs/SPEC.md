@@ -88,16 +88,20 @@ Role atasan ditentukan dari `approval_routes`, tidak perlu disimpan sebagai role
 ## Alur Lembar KPI
 
 ```
-DRAFT → PREVIEW (admin cek) → SELF_ASSESSMENT (setelah blast) → APPROVAL_1 → APPROVAL_2 → DONE
-                                      ↑                              │            │
-                                      └──────── REJECTED ←───────────┴────────────┘
+PREVIEW (admin cek) → SELF_ASSESSMENT (setelah blast) → APPROVAL_1 → APPROVAL_2 → DONE
+                                                          │    ↑         │
+                                    atasan 1 reject ──────┘    │         └────── atasan 2 reject
+                                                          ↓    │ submit ulang    ↓
+                                                         REJECTED ←──────────────┘
 ```
+
+Atasan 1 maupun atasan 2 bisa menolak. Lembar `REJECTED` bisa diedit pegawai seperti saat `SELF_ASSESSMENT`, lalu disubmit ulang dan diperiksa lagi mulai dari atasan 1.
 
 1. **Generate**: admin memilih periode. Sistem membuat lembar untuk setiap pegawai aktif. Item lembar diambil dari `position_kpi` posisi pegawai, dan atasan diambil dari `approval_routes`. Status awal: `PREVIEW`.
 2. **Preview admin**: admin memeriksa item KPI, total bobot (harus 100%), serta atasan 1 dan 2. Admin bisa memperbaiki data lalu generate ulang per pegawai atau semua (hanya lembar yang masih `PREVIEW`).
 3. **Blast**: semua lembar `PREVIEW` dalam periode pindah ke `SELF_ASSESSMENT`. Pegawai mendapat notifikasi.
 4. **Self assessment**: pegawai mengisi realisasi dan bukti dukung, lalu bisa menambah indikator custom. Setelah itu submit.
-5. **Approval 1 → Approval 2**: approve atau reject. Reject wajib menyertakan alasan dan bisa berisi komentar per item. Lembar kembali ke `SELF_ASSESSMENT`.
+5. **Approval 1 → Approval 2**: di kedua tahap, atasan bisa approve atau reject. Reject wajib menyertakan alasan dan bisa berisi komentar per item. Status menjadi `REJECTED`; pegawai memperbaiki lalu submit ulang ke `APPROVAL_1`.
 6. Kalau atasan 2 kosong, setelah approval 1 status langsung `DONE`.
 
 ## Fitur
@@ -141,6 +145,7 @@ DRAFT → PREVIEW (admin cek) → SELF_ASSESSMENT (setelah blast) → APPROVAL_1
   - ≥ 90: Baik
   - ≥ 75: Cukup
   - < 75: Kurang
+- Setiap predikat punya warna sendiri yang konsisten di semua halaman (komponen `GradeBadge`): Istimewa emas, Sangat Baik hijau, Baik biru, Cukup oranye, Kurang merah.
 - Validasi: total bobot item = 100% sebelum submit.
 
 ### Workflow admin

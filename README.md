@@ -1,8 +1,8 @@
-# KPI Plus
+﻿# KPI Plus
 
 Aplikasi manajemen KPI pegawai berbasis **Balanced Scorecard**, dibuat untuk studi kasus bank fiktif **Bank Sulistiyo**. Satu siklus penilaian ditangani dari awal sampai akhir: admin menyiapkan data dan membagikan lembar KPI, pegawai mengisi realisasi, atasan menyetujui atau mengembalikan, dan skor dihitung otomatis.
 
-> **Status: sedang dibangun (tahap 4 dari 13).** Fondasi, data master, dan layout sudah jalan. Alur penilaian, dashboard, dan live demo menyusul. Lihat [Progres](#progres).
+> **Status: sedang dibangun (tahap 5 dari 13).** Fondasi, data master, periode, dan rute approval sudah jalan. Alur penilaian, dashboard, dan live demo menyusul. Lihat [Progres](#progres).
 
 ## Masalah yang dipecahkan
 
@@ -14,8 +14,8 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 2. Skema database, migrasi, dan seed dari CSV
 - [x] 3. Layout, navigasi per role, lonceng notifikasi
 - [x] 4. CRUD data master + import/export CSV & Excel
-- [ ] 5. Periode, rute approval, delegasi
-- [ ] 6. Generate → preview admin → blast
+- [x] 5. Periode, rute approval, delegasi
+- [ ] 6. Generate â†’ preview admin â†’ blast
 - [ ] 7. Lembar KPI pegawai: realisasi, item custom, bukti dukung, reset/undo, submit
 - [ ] 8. Approval 1 & 2, reject, riwayat
 - [ ] 9. Mundurkan dan ganti workflow
@@ -31,10 +31,13 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - **Login, logout, dan ganti password.** Ganti password otomatis mengeluarkan sesi di perangkat lain. Aturan password: minimal 8 karakter, berisi huruf dan angka.
 - **Navigasi sesuai role.** Peran atasan tidak disimpan di akun, tapi diturunkan dari rute approval. Satu orang bisa sekaligus pegawai dan atasan.
 - **Lonceng notifikasi.** Diperbarui tiap 30 detik tanpa websocket, dan berhenti saat tab tidak dibuka.
-- **Data master**: unit organisasi bertingkat, posisi, pegawai, master KPI, dan mapping posisi → KPI.
+- **Data master**: unit organisasi bertingkat, posisi, pegawai, master KPI, dan mapping posisi â†’ KPI.
   - Import CSV/Excel bersifat semua-atau-tidak-sama-sekali: satu baris salah membatalkan seluruh file, dan error ditampilkan per nomor baris.
   - Format import sama dengan file di folder [`seed/`](seed/), jadi hasil export bisa di-import ulang.
   - Setiap perubahan tercatat di audit log beserta kondisi sebelum dan sesudahnya.
+- **Periode penilaian.** Statusnya Draf â†’ Berjalan â†’ Ditutup. Setelah ditutup, lembar dan rute terkunci, dan hanya admin yang bisa membukanya kembali.
+- **Rute approval otomatis.** Atasan 1 dan 2 diturunkan dari struktur organisasi (jabatan kosong dilewati), lalu bisa diubah manual per pegawai.
+- **Delegasi.** Atasan menunjuk pengganti untuk rentang tanggal tertentu. Rentang yang bertabrakan ditolak.
 - **Dark mode** dan tampilan responsif sampai layar HP.
 
 **Direncanakan**
@@ -61,31 +64,38 @@ Setiap KPI masuk ke salah satu dari empat perspektif Balanced Scorecard: **Finan
 
 | Komponen | Rumus |
 |---|---|
-| Capaian (makin tinggi makin baik) | realisasi ÷ target |
-| Capaian (makin rendah makin baik) | target ÷ realisasi |
+| Capaian (makin tinggi makin baik) | realisasi Ã· target |
+| Capaian (makin rendah makin baik) | target Ã· realisasi |
 | Batas capaian | maksimal 120% |
-| Skor item | capaian × bobot |
+| Skor item | capaian Ã— bobot |
 | Skor lembar | jumlah skor item (total bobot wajib 100) |
 
-Predikat: **Istimewa** (≥ 110), **Sangat Baik** (≥ 100), **Baik** (≥ 90), **Cukup** (≥ 75), **Kurang** (< 75).
+| Predikat | Skor | Warna di aplikasi |
+|---|---|---|
+| ðŸŸ¡ **Istimewa** | â‰¥ 110 | emas |
+| ðŸŸ¢ **Sangat Baik** | â‰¥ 100 | hijau |
+| ðŸ”µ **Baik** | â‰¥ 90 | biru |
+| ðŸŸ  **Cukup** | â‰¥ 75 | oranye |
+| ðŸ”´ **Kurang** | < 75 | merah |
 
 Rumus ini ada di satu tempat, [`src/lib/domain/scoring.ts`](src/lib/domain/scoring.ts), dan dipakai bersama oleh aplikasi dan seed.
 
 ## Alur lembar KPI
 
 ```mermaid
-stateDiagram-v2
-    [*] --> PREVIEW: Admin generate
-    PREVIEW --> SELF_ASSESSMENT: Blast
-    SELF_ASSESSMENT --> APPROVAL_1: Pegawai submit
-    APPROVAL_1 --> APPROVAL_2: Atasan 1 setuju
-    APPROVAL_1 --> DONE: Setuju (tanpa atasan 2)
-    APPROVAL_2 --> DONE: Atasan 2 setuju
-    APPROVAL_1 --> REJECTED: Reject + alasan
-    APPROVAL_2 --> REJECTED: Reject + alasan
-    REJECTED --> APPROVAL_1: Pegawai perbaiki & submit ulang
-    DONE --> [*]
+flowchart LR
+    G([Admin generate]) --> PREVIEW
+    PREVIEW -->|Blast| SA[SELF_ASSESSMENT]
+    SA -->|Pegawai submit| A1[APPROVAL_1]
+    A1 -->|Atasan 1 setuju| A2[APPROVAL_2]
+    A1 -->|Atasan 1 setuju,<br/>tanpa atasan 2| DONE([DONE])
+    A2 -->|Atasan 2 setuju| DONE
+    A1 -. Atasan 1 reject + alasan .-> R[REJECTED]
+    A2 -. Atasan 2 reject + alasan .-> R
+    R -->|Pegawai perbaiki<br/>& submit ulang| A1
 ```
+
+Atasan 1 dan atasan 2 sama-sama bisa menolak. Penolakan wajib menyertakan alasan dan bisa disertai catatan per item. Lembar kembali ke pegawai untuk diperbaiki, lalu setelah submit ulang diperiksa lagi mulai dari atasan 1.
 
 ## Arsitektur
 
@@ -176,10 +186,11 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 npm test
 ```
 
-Ada 40 test (Vitest), yang mencakup:
+Ada 53 test (Vitest), yang mencakup:
 
 - rumus skor dan predikat, termasuk batas 120% dan kasus nol;
-- aturan hierarki unit dan menu per role;
+- aturan hierarki unit, transisi status periode, dan menu per role;
+- rute approval: hasil isi otomatis dari struktur organisasi identik dengan `approval_routes.csv`, rute manual tidak tertimpa kecuali diminta, dan delegasi yang bertabrakan ditolak;
 - seed: jumlah data, bobot 100 per posisi, password demo, status campuran 2026, riwayat yang konsisten dengan status, dan hasil yang identik saat seed diulang;
 - data master: import ulang file seed, rollback saat ada baris salah, urutan unit induk, sinkronisasi akun pegawai, proteksi hapus, dan export CSV yang aman dari formula injection.
 
@@ -189,17 +200,17 @@ Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 
 ```
 src/
-├── app/
-│   ├── (auth)/          login + server action auth
-│   ├── (app)/           halaman setelah login (dashboard, admin, lembar, persetujuan)
-│   └── api/             auth, notifikasi, export
-├── components/          UI bersama + komponen shadcn di components/ui
-├── lib/
-│   ├── domain/          aturan bisnis murni (skor, hierarki unit)
-│   ├── db/              skema Drizzle, query, seed
-│   ├── master/          definisi + logika server data master
-│   └── viewer.ts        user aktif, role, requireRole
-└── proxy.ts             redirect ke /login jika belum masuk
+â”œâ”€â”€ app/
+â”‚   â”œâ”€â”€ (auth)/          login + server action auth
+â”‚   â”œâ”€â”€ (app)/           halaman setelah login (dashboard, admin, lembar, persetujuan)
+â”‚   â””â”€â”€ api/             auth, notifikasi, export
+â”œâ”€â”€ components/          UI bersama + komponen shadcn di components/ui
+â”œâ”€â”€ lib/
+â”‚   â”œâ”€â”€ domain/          aturan bisnis murni (skor, hierarki unit)
+â”‚   â”œâ”€â”€ db/              skema Drizzle, query, seed
+â”‚   â”œâ”€â”€ master/          definisi + logika server data master
+â”‚   â””â”€â”€ viewer.ts        user aktif, role, requireRole
+â””â”€â”€ proxy.ts             redirect ke /login jika belum masuk
 drizzle/                 file migrasi SQL
 seed/                    CSV sumber data master
 docs/SPEC.md             spesifikasi lengkap

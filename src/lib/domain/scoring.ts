@@ -39,15 +39,29 @@ export function sheetScore(items: ScorableItem[]): number | null {
   return round2(total);
 }
 
-const GRADES = [
-  { min: 110, label: "Istimewa" },
-  { min: 100, label: "Sangat Baik" },
-  { min: 90, label: "Baik" },
-  { min: 75, label: "Cukup" },
+/** Predikat dari tertinggi ke terendah. `key` dipakai untuk warna (CSS variable --grade-<key>). */
+export const GRADES = [
+  { min: 110, label: "Istimewa", key: "istimewa" },
+  { min: 100, label: "Sangat Baik", key: "sangat-baik" },
+  { min: 90, label: "Baik", key: "baik" },
+  { min: 75, label: "Cukup", key: "cukup" },
+  { min: -Infinity, label: "Kurang", key: "kurang" },
 ] as const;
 
+export type Grade = (typeof GRADES)[number];
+export type GradeKey = Grade["key"];
+
+export function gradeOf(score: number): Grade {
+  return GRADES.find((g) => score >= g.min)!;
+}
+
 export function gradeLabel(score: number): string {
-  return GRADES.find((g) => score >= g.min)?.label ?? "Kurang";
+  return gradeOf(score).label;
+}
+
+/** Cari predikat dari label yang tersimpan di DB (kolom grade_label). */
+export function gradeByLabel(label: string): Grade | undefined {
+  return GRADES.find((g) => g.label === label);
 }
 
 export function totalWeight(items: { weight: number }[]): number {

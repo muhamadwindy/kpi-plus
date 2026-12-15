@@ -22,6 +22,7 @@ export const config = {
     "/settings/:path*",
     "/sheets/:path*",
     "/approvals/:path*",
+    "/delegations/:path*",
     "/admin/:path*",
   ],
 };

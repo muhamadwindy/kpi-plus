@@ -4,15 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { isEntityKey, schemas } from "@/lib/master/entities";
-import {
-  getHandler,
-  type ImportResult,
-  importRows,
-  MasterError,
-  PG_FOREIGN_KEY,
-  PG_UNIQUE,
-  pgErrorCode,
-} from "@/lib/master/server";
+import { toFormError } from "@/lib/action-errors";
+import { getHandler, type ImportResult, importRows } from "@/lib/master/server";
 import { parseUpload } from "@/lib/master/server/files";
 import type { FormState } from "@/lib/validation/auth";
 import { requireRole } from "@/lib/viewer";
@@ -22,16 +15,7 @@ const idSchema = z.coerce.number().int().positive();
 /** values: isian terakhir, karena React mengosongkan form setelah action selesai. */
 export type MasterFormState = FormState & { values?: Record<string, string> };
 
-function friendly(err: unknown, context: string): FormState {
-  if (err instanceof MasterError) {
-    return err.field ? { fieldErrors: { [err.field]: [err.message] } } : { error: err.message };
-  }
-  const code = pgErrorCode(err);
-  if (code === PG_UNIQUE) return { error: "Kode atau email sudah dipakai data lain." };
-  if (code === PG_FOREIGN_KEY) return { error: "Data masih dipakai oleh data lain." };
-  console.error(context, err);
-  return { error: "Terjadi kesalahan. Coba lagi beberapa saat." };
-}
+const friendly = toFormError;
 
 export async function saveMasterAction(
   entity: string,

@@ -2,10 +2,9 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { findEmployeeByUserId, isApprover } from "@/lib/db/queries/viewer";
+import { todayJakarta } from "@/lib/domain/delegation";
 import type { Roles } from "@/lib/navigation";
 import { requireSession } from "@/lib/session";
-
-const todayJakarta = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
 /** User yang sedang login beserta perannya. Di-cache per request. */
 export const getViewer = cache(async () => {

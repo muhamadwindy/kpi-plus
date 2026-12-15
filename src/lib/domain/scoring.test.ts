@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { achievement, gradeLabel, isWeightComplete, itemScore, sheetScore } from "./scoring";
+import { achievement, gradeByLabel, gradeLabel, gradeOf, isWeightComplete, itemScore, sheetScore } from "./scoring";
 
 describe("achievement", () => {
   it("HIGHER_BETTER = realisasi / target", () => {
@@ -57,6 +57,14 @@ describe("predikat", () => {
     [74.99, "Kurang"],
   ])("%d → %s", (score, label) => {
     expect(gradeLabel(score)).toBe(label);
+  });
+});
+
+describe("data predikat", () => {
+  it("label tersimpan bisa dipetakan kembali ke predikatnya (untuk warna)", () => {
+    expect(gradeByLabel("Sangat Baik")?.key).toBe("sangat-baik");
+    expect(gradeByLabel("Tidak ada")).toBeUndefined();
+    expect(gradeOf(-5).key).toBe("kurang");
   });
 });
 

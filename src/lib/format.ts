@@ -19,6 +19,13 @@ export function formatRelative(value: Date | string, now = new Date()) {
   return absolute.format(date);
 }
 
+const dateOnly = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "2026-01-15" → "15 Jan 2026". Tanggal tanpa jam diperlakukan sebagai UTC agar tidak bergeser hari. */
+export function formatDate(isoDate: string) {
+  return dateOnly.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 export function initials(name: string) {
   return name
     .split(/\s+/)

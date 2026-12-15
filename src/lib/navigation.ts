@@ -6,6 +6,7 @@ export type NavIcon =
   | "dashboard"
   | "sheet"
   | "approval"
+  | "delegation"
   | "master"
   | "period"
   | "route"
@@ -23,6 +24,7 @@ export function buildNav(roles: Roles): NavGroup[] {
   const mine: NavItem[] = [];
   if (roles.isEmployee) mine.push({ href: "/sheets", label: "Lembar KPI Saya", icon: "sheet" });
   if (roles.isApprover) mine.push({ href: "/approvals", label: "Persetujuan", icon: "approval" });
+  if (roles.isApprover || roles.isAdmin) mine.push({ href: "/delegations", label: "Delegasi", icon: "delegation" });
   if (mine.length) groups.push({ label: "Penilaian", items: mine });
 
   if (roles.isAdmin) {

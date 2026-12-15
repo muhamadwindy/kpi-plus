@@ -8,11 +8,12 @@ describe("buildNav", () => {
     expect(hrefs({ isAdmin: false, isApprover: false, isEmployee: true })).toEqual(["/dashboard", "/sheets"]);
   });
 
-  it("atasan yang juga pegawai melihat lembar dan persetujuan", () => {
+  it("atasan yang juga pegawai melihat lembar, persetujuan, dan delegasi", () => {
     expect(hrefs({ isAdmin: false, isApprover: true, isEmployee: true })).toEqual([
       "/dashboard",
       "/sheets",
       "/approvals",
+      "/delegations",
     ]);
   });
 

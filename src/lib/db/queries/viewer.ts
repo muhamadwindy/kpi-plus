@@ -12,6 +12,18 @@ export async function findEmployeeByUserId(userId: string) {
 
 /** Atasan = tercantum sebagai atasan 1/2 di periode yang belum ditutup, atau sedang menerima delegasi. */
 export async function isApprover(employeeId: number, today: string) {
+  if (await isRouteApprover(employeeId)) return true;
+
+  const [delegation] = await db
+    .select({ one: sql`1` })
+    .from(delegations)
+    .where(and(eq(delegations.delegateId, employeeId), lte(delegations.startDate, today), gte(delegations.endDate, today)))
+    .limit(1);
+  return Boolean(delegation);
+}
+
+/** Atasan menurut rute approval (bukan karena delegasi). Hanya mereka yang boleh mendelegasikan. */
+export async function isRouteApprover(employeeId: number) {
   const [route] = await db
     .select({ one: sql`1` })
     .from(approvalRoutes)
@@ -23,12 +35,5 @@ export async function isApprover(employeeId: number, today: string) {
       ),
     )
     .limit(1);
-  if (route) return true;
-
-  const [delegation] = await db
-    .select({ one: sql`1` })
-    .from(delegations)
-    .where(and(eq(delegations.delegateId, employeeId), lte(delegations.startDate, today), gte(delegations.endDate, today)))
-    .limit(1);
-  return Boolean(delegation);
+  return Boolean(route);
 }
