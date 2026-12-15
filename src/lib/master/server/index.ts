@@ -1,7 +1,5 @@
 import "server-only";
-import { asc } from "drizzle-orm";
-import { kpiMaster, orgUnits, positions } from "@/lib/db/schema";
-import type { Db } from "@/lib/db/types";
+import { type Db, inTransaction } from "@/lib/db/types";
 import { type EntityKey, type EntityRow, type OptionMap, schemas } from "@/lib/master/entities";
 import { MasterError, type MasterHandler, PG_UNIQUE, pgErrorCode } from "./common";
 import { employeesHandler } from "./employees";
@@ -27,9 +25,9 @@ export function getHandler<K extends EntityKey>(key: K): MasterHandler<K> {
 
 export async function listOptions(db: Db): Promise<OptionMap> {
   const [units, pos, kpis] = await Promise.all([
-    db.select({ code: orgUnits.code, name: orgUnits.name }).from(orgUnits).orderBy(asc(orgUnits.code)),
-    db.select({ code: positions.code, name: positions.name }).from(positions).orderBy(asc(positions.code)),
-    db.select({ code: kpiMaster.code, name: kpiMaster.name }).from(kpiMaster).orderBy(asc(kpiMaster.code)),
+    db.orgUnit.findMany({ select: { code: true, name: true }, orderBy: { code: "asc" } }),
+    db.position.findMany({ select: { code: true, name: true }, orderBy: { code: "asc" } }),
+    db.kpiMaster.findMany({ select: { code: true, name: true }, orderBy: { code: "asc" } }),
   ]);
   const toOptions = (rows: { code: string; name: string }[]) =>
     rows.map((r) => ({ value: r.code, label: `${r.code} · ${r.name}` }));
@@ -72,7 +70,7 @@ export async function importRows<K extends EntityKey>(
 
   const counts = { inserted: 0, updated: 0 };
   try {
-    await db.transaction(async (tx) => {
+    await inTransaction(db, async (tx) => {
       for (const data of order) {
         try {
           counts[await handler.save(tx, data, null, actorId)]++;

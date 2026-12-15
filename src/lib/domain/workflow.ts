@@ -1,5 +1,5 @@
 // State machine lembar KPI: satu-satunya tempat aturan transisi status.
-import type { SheetStatus } from "@/lib/db/schema/enums";
+import type { SheetStatus } from "@/lib/db/enums";
 
 export type { SheetStatus };
 

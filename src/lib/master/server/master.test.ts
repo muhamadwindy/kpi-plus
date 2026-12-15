@@ -1,6 +1,4 @@
-import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import * as schema from "@/lib/db/schema";
 import { readCsv } from "@/lib/db/seed/csv";
 import { getEntity, schemas } from "@/lib/master/entities";
 import { createTestDb, SEED_DIR } from "@/test/db";
@@ -23,7 +21,7 @@ describe("import data master", () => {
   });
 
   it("baris tidak valid membatalkan seluruh import dan menyebut nomor barisnya", async () => {
-    const before = await db.$count(schema.kpiMaster);
+    const before = await db.kpiMaster.count();
     const result = await importRows(
       db,
       "kpi",
@@ -35,11 +33,11 @@ describe("import data master", () => {
     );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors[0].row).toBe(3);
-    expect(await db.$count(schema.kpiMaster)).toBe(before);
+    expect(await db.kpiMaster.count()).toBe(before);
   });
 
   it("referensi tidak ditemukan di tengah file me-rollback baris sebelumnya", async () => {
-    const before = await db.$count(schema.positions);
+    const before = await db.position.count();
     const result = await importRows(
       db,
       "positions",
@@ -51,7 +49,7 @@ describe("import data master", () => {
     );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors[0].message).toMatch(/Baris 3: Unit "BAG-XXX"/);
-    expect(await db.$count(schema.positions)).toBe(before);
+    expect(await db.position.count()).toBe(before);
   });
 
   it("unit induk diproses sebelum anaknya walau urutan file terbalik", async () => {
@@ -83,10 +81,10 @@ describe("aturan per entitas", () => {
       join_date: "2026-12-01",
     });
     await getHandler("employees").save(db, row, null, ADMIN);
-    const [u] = await db.select().from(schema.user).where(eq(schema.user.email, "pegawai.baru@banksulistiyo.id"));
+    const u = await db.user.findUnique({ where: { email: "pegawai.baru@banksulistiyo.id" } });
     expect(u?.role).toBe("user");
-    const audits = await db.select().from(schema.auditLogs).where(eq(schema.auditLogs.entity, "employees"));
-    expect(audits.at(-1)?.actorId).toBe(ADMIN);
+    const audit = await db.auditLog.findFirst({ where: { entity: "employees" }, orderBy: { id: "desc" } });
+    expect(audit?.actorId).toBe(ADMIN);
   });
 
   it("email yang sudah dipakai ditolak dengan pesan pada field email", async () => {
@@ -102,7 +100,7 @@ describe("aturan per entitas", () => {
   });
 
   it("pegawai yang sudah punya lembar KPI tidak bisa dihapus", async () => {
-    const [dewi] = await db.select().from(schema.employees).where(eq(schema.employees.nip, "BS0008"));
+    const dewi = await db.employee.findUniqueOrThrow({ where: { nip: "BS0008" } });
     await expect(getHandler("employees").remove(db, dewi.id, ADMIN)).rejects.toThrow(/Nonaktifkan/);
   });
 

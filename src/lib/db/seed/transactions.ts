@@ -1,16 +1,6 @@
-import { eq } from "drizzle-orm";
-import {
-  approvalHistory,
-  approvalRoutes,
-  employees,
-  kpiMaster,
-  kpiSheetItems,
-  kpiSheets,
-  notifications,
-  periods,
-  positionKpi,
-} from "@/lib/db/schema";
-import type { SheetStatus } from "@/lib/db/schema/enums";
+import type { Prisma } from "@/generated/prisma/client";
+import { fromDateString, num } from "@/lib/db/convert";
+import type { SheetStatus } from "@/lib/db/enums";
 import { gradeLabel, scoreItem, sheetScore } from "@/lib/domain/scoring";
 import { readCsv } from "./csv";
 import { createRandom } from "./random";
@@ -44,20 +34,21 @@ const at = (iso: string, addDays = 0) => {
 };
 
 async function loadTemplates(db: Db) {
-  const rows = await db
-    .select({
-      positionId: positionKpi.positionId,
-      kpiId: kpiMaster.id,
-      name: kpiMaster.name,
-      perspective: kpiMaster.perspective,
-      unit: kpiMaster.unit,
-      polarity: kpiMaster.polarity,
-      weight: positionKpi.weight,
-      target: positionKpi.target,
+  const rows = (
+    await db.positionKpi.findMany({
+      include: { kpi: true },
+      orderBy: { id: "asc" },
     })
-    .from(positionKpi)
-    .innerJoin(kpiMaster, eq(kpiMaster.id, positionKpi.kpiId))
-    .orderBy(positionKpi.id);
+  ).map((r) => ({
+    positionId: r.positionId,
+    kpiId: r.kpi.id,
+    name: r.kpi.name,
+    perspective: r.kpi.perspective,
+    unit: r.kpi.unit,
+    polarity: r.kpi.polarity,
+    weight: num(r.weight),
+    target: num(r.target),
+  }));
   const byPosition = new Map<number, typeof rows>();
   for (const r of rows) byPosition.set(r.positionId, [...(byPosition.get(r.positionId) ?? []), r]);
   return byPosition;
@@ -75,13 +66,24 @@ export async function seedTransactions(
 ) {
   const rng = createRandom(RANDOM_SEED);
 
-  const [p2025, p2026] = await db
-    .insert(periods)
-    .values([
-      { year: 2025, name: "Penilaian KPI 2025", openDate: "2025-01-15", closeDate: "2025-12-31", status: "CLOSED" },
-      { year: 2026, name: "Penilaian KPI 2026", openDate: "2026-01-15", closeDate: "2026-12-31", status: "OPEN" },
-    ])
-    .returning();
+  const p2025 = await db.period.create({
+    data: {
+      year: 2025,
+      name: "Penilaian KPI 2025",
+      openDate: fromDateString("2025-01-15"),
+      closeDate: fromDateString("2025-12-31"),
+      status: "CLOSED",
+    },
+  });
+  const p2026 = await db.period.create({
+    data: {
+      year: 2026,
+      name: "Penilaian KPI 2026",
+      openDate: fromDateString("2026-01-15"),
+      closeDate: fromDateString("2026-12-31"),
+      status: "OPEN",
+    },
+  });
 
   // CSV hanya berisi rute 2026; rute 2025 diasumsikan sama.
   const routeRows = (await readCsv(dir, "approval_routes.csv")).filter((r) => r.period_year === "2026");
@@ -91,13 +93,11 @@ export async function seedTransactions(
     approver1Id: r.approver1_nip ? employeeIds.get(r.approver1_nip)! : null,
     approver2Id: r.approver2_nip ? employeeIds.get(r.approver2_nip)! : null,
   }));
-  await db
-    .insert(approvalRoutes)
-    .values([p2025, p2026].flatMap((p) => routes.map((r) => ({ ...r, periodId: p.id }))));
+  await db.approvalRoute.createMany({
+    data: [p2025, p2026].flatMap((p) => routes.map((r) => ({ ...r, periodId: p.id }))),
+  });
 
-  const people = await db
-    .select({ id: employees.id, name: employees.name, positionId: employees.positionId, userId: employees.userId })
-    .from(employees);
+  const people = await db.employee.findMany({ select: { id: true, name: true, positionId: true, userId: true } });
   const person = new Map(people.map((p) => [p.id, p]));
   const userOf = (employeeId: number | null) => (employeeId ? (person.get(employeeId)?.userId ?? null) : null);
   const templates = await loadTemplates(db);
@@ -157,15 +157,15 @@ export async function seedTransactions(
       submittedAt: submitted ? at(`${plan.year}-11-03`, rng.between(0, 18)) : null,
     };
   });
-  const sheets = await db
-    .insert(kpiSheets)
-    .values(sheetValues)
-    .returning({ id: kpiSheets.id, periodId: kpiSheets.periodId, employeeId: kpiSheets.employeeId, submittedAt: kpiSheets.submittedAt });
+  const sheets = await db.kpiSheet.createManyAndReturn({
+    select: { id: true, periodId: true, employeeId: true, submittedAt: true },
+    data: sheetValues,
+  });
   const sheetIdOf = new Map(sheets.map((s) => [`${s.periodId}:${s.employeeId}`, s]));
 
-  const itemValues: (typeof kpiSheetItems.$inferInsert)[] = [];
-  const historyValues: (typeof approvalHistory.$inferInsert)[] = [];
-  const notificationValues: (typeof notifications.$inferInsert)[] = [];
+  const itemValues: Prisma.KpiSheetItemCreateManyInput[] = [];
+  const historyValues: Prisma.ApprovalHistoryCreateManyInput[] = [];
+  const notificationValues: Prisma.NotificationCreateManyInput[] = [];
 
   plans.forEach((plan, planIndex) => {
     const sheet = sheetIdOf.get(`${plan.periodId}:${plan.route.employeeId}`)!;
@@ -194,7 +194,7 @@ export async function seedTransactions(
 
     const generatedAt = at(`${plan.year}-01-10`);
     const blastAt = at(`${plan.year}-01-15`);
-    const history = (h: Omit<typeof approvalHistory.$inferInsert, "sheetId">) =>
+    const history = (h: Omit<Prisma.ApprovalHistoryCreateManyInput, "sheetId">) =>
       historyValues.push({ sheetId: sheet.id, ...h });
 
     history({ action: "GENERATE", actorId: adminUserId, fromStatus: null, toStatus: "PREVIEW", createdAt: generatedAt });
@@ -272,7 +272,7 @@ export async function seedTransactions(
     }
   });
 
-  await db.insert(kpiSheetItems).values(itemValues);
-  await db.insert(approvalHistory).values(historyValues);
-  if (notificationValues.length) await db.insert(notifications).values(notificationValues);
+  await db.kpiSheetItem.createMany({ data: itemValues });
+  await db.approvalHistory.createMany({ data: historyValues });
+  if (notificationValues.length) await db.notification.createMany({ data: notificationValues });
 }

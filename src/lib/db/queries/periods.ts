@@ -1,41 +1,35 @@
-import { count, desc, eq, ne } from "drizzle-orm";
-import { kpiSheets, periods } from "@/lib/db/schema";
+import type { Period } from "@/generated/prisma/client";
+import { toDateString } from "@/lib/db/convert";
 import type { Db } from "@/lib/db/types";
 
+/** Periode dengan tanggal sebagai string "YYYY-MM-DD", bentuk yang dipakai UI dan lib/domain. */
+export function toPeriodRow(p: Period) {
+  return { ...p, openDate: toDateString(p.openDate), closeDate: toDateString(p.closeDate) };
+}
+
+export type PeriodRow = ReturnType<typeof toPeriodRow>;
+
 export async function listPeriods(db: Db) {
-  const sheetCounts = db
-    .select({ periodId: kpiSheets.periodId, sheets: count().as("sheets") })
-    .from(kpiSheets)
-    .groupBy(kpiSheets.periodId)
-    .as("sheet_counts");
-  return db
-    .select({
-      id: periods.id,
-      year: periods.year,
-      name: periods.name,
-      openDate: periods.openDate,
-      closeDate: periods.closeDate,
-      status: periods.status,
-      sheets: sheetCounts.sheets,
-    })
-    .from(periods)
-    .leftJoin(sheetCounts, eq(sheetCounts.periodId, periods.id))
-    .orderBy(desc(periods.year));
+  const rows = await db.period.findMany({
+    include: { _count: { select: { sheets: true } } },
+    orderBy: { year: "desc" },
+  });
+  return rows.map(({ _count, ...p }) => ({ ...toPeriodRow(p), sheets: _count.sheets }));
 }
 
 export async function getPeriod(db: Db, id: number) {
-  const [row] = await db.select().from(periods).where(eq(periods.id, id));
-  return row ?? null;
+  const row = await db.period.findUnique({ where: { id } });
+  return row ? toPeriodRow(row) : null;
 }
 
 /** Periode default untuk halaman rute: yang terbaru dan belum ditutup, atau yang terbaru. */
 export async function defaultPeriod(db: Db) {
-  const [open] = await db.select().from(periods).where(ne(periods.status, "CLOSED")).orderBy(desc(periods.year)).limit(1);
-  if (open) return open;
-  const [latest] = await db.select().from(periods).orderBy(desc(periods.year)).limit(1);
-  return latest ?? null;
+  const row =
+    (await db.period.findFirst({ where: { status: { not: "CLOSED" } }, orderBy: { year: "desc" } })) ??
+    (await db.period.findFirst({ orderBy: { year: "desc" } }));
+  return row ? toPeriodRow(row) : null;
 }
 
 export async function countSheets(db: Db, periodId: number) {
-  return db.$count(kpiSheets, eq(kpiSheets.periodId, periodId));
+  return db.kpiSheet.count({ where: { periodId } });
 }

@@ -26,7 +26,7 @@ export async function createDelegationAction(_prev: DelegationFormState, formDat
   if (!parsed.success) return { values, fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
   try {
-    await db.transaction((tx) =>
+    await db.$transaction((tx) =>
       createDelegation(
         tx,
         {
@@ -50,7 +50,7 @@ export async function deleteDelegationAction(id: number): Promise<FormState> {
   if (!roles.isAdmin && !employee) return { error: "Tidak diizinkan." };
   try {
     const delegationId = z.coerce.number().int().positive().parse(id);
-    await db.transaction((tx) =>
+    await db.$transaction((tx) =>
       deleteDelegation(tx, delegationId, user.id, roles.isAdmin ? undefined : employee!.id),
     );
   } catch (err) {

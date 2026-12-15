@@ -10,10 +10,11 @@ async function main() {
   const { runSeed } = await import("@/lib/db/seed");
   try {
     // Satu transaksi: kalau gagal di tengah, data lama tidak hilang.
-    await db.transaction((tx) => runSeed(tx, path.join(process.cwd(), "seed")));
+    // Batas waktu dinaikkan dari bawaan 5 detik karena seed menyisipkan ratusan baris lewat jaringan.
+    await db.$transaction((tx) => runSeed(tx, path.join(process.cwd(), "seed")), { timeout: 120_000, maxWait: 20_000 });
     process.stdout.write("Seed selesai.\n");
   } finally {
-    await db.$client.end();
+    await db.$disconnect();
   }
 }
 

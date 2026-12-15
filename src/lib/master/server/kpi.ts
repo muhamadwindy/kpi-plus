@@ -1,25 +1,22 @@
 import "server-only";
-import { asc, eq } from "drizzle-orm";
+import type { Prisma } from "@/generated/prisma/client";
+import { num } from "@/lib/db/convert";
 import { writeAudit } from "@/lib/db/queries/audit";
-import { kpiMaster, kpiSheetItems, positionKpi } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { type ListRow, toListRow, MasterError, type MasterHandler } from "./common";
 
-async function select(db: Db, where?: { id?: number; code?: string }) {
-  return db
-    .select({
-      id: kpiMaster.id,
-      code: kpiMaster.code,
-      name: kpiMaster.name,
-      perspective: kpiMaster.perspective,
-      unit: kpiMaster.unit,
-      polarity: kpiMaster.polarity,
-      default_target: kpiMaster.defaultTarget,
-      description: kpiMaster.description,
-    })
-    .from(kpiMaster)
-    .where(where?.id ? eq(kpiMaster.id, where.id) : where?.code ? eq(kpiMaster.code, where.code) : undefined)
-    .orderBy(asc(kpiMaster.code));
+async function select(db: Db, where?: Prisma.KpiMasterWhereInput) {
+  const rows = await db.kpiMaster.findMany({ where, orderBy: { code: "asc" } });
+  return rows.map((k) => ({
+    id: k.id,
+    code: k.code,
+    name: k.name,
+    perspective: k.perspective,
+    unit: k.unit,
+    polarity: k.polarity,
+    default_target: num(k.defaultTarget),
+    description: k.description,
+  }));
 }
 
 const toRow = (row: Awaited<ReturnType<typeof select>>[number]): ListRow => toListRow(row);
@@ -33,7 +30,7 @@ export const kpiHandler: MasterHandler<"kpi"> = {
     const [existing] = await select(db, id ? { id } : { code: row.code });
     if (id && !existing) throw new MasterError("Data tidak ditemukan");
 
-    const values = {
+    const data = {
       code: row.code,
       name: row.name,
       perspective: row.perspective,
@@ -44,11 +41,11 @@ export const kpiHandler: MasterHandler<"kpi"> = {
     };
     // Lembar yang sudah di-generate menyimpan salinan sendiri, jadi perubahan di sini tidak mengubahnya.
     if (existing) {
-      await db.update(kpiMaster).set(values).where(eq(kpiMaster.id, existing.id));
+      await db.kpiMaster.update({ where: { id: existing.id }, data });
       await writeAudit(db, { actorId, entity: "kpi", entityId: existing.id, before: toRow(existing), after: row });
       return "updated";
     }
-    const [inserted] = await db.insert(kpiMaster).values(values).returning({ id: kpiMaster.id });
+    const inserted = await db.kpiMaster.create({ data, select: { id: true } });
     await writeAudit(db, { actorId, entity: "kpi", entityId: inserted.id, before: null, after: row });
     return "inserted";
   },
@@ -56,11 +53,11 @@ export const kpiHandler: MasterHandler<"kpi"> = {
   async remove(db, id, actorId) {
     const [existing] = await select(db, { id });
     if (!existing) throw new MasterError("Data tidak ditemukan");
-    const [mapping] = await db.select({ id: positionKpi.id }).from(positionKpi).where(eq(positionKpi.kpiId, id)).limit(1);
+    const mapping = await db.positionKpi.findFirst({ select: { id: true }, where: { kpiId: id } });
     if (mapping) throw new MasterError("KPI masih dipetakan ke posisi. Hapus mapping-nya dulu.");
     // Item lembar lama tetap utuh (kpi_id menjadi null), karena nama/target sudah disalin.
-    await db.update(kpiSheetItems).set({ kpiId: null }).where(eq(kpiSheetItems.kpiId, id));
-    await db.delete(kpiMaster).where(eq(kpiMaster.id, id));
+    await db.kpiSheetItem.updateMany({ where: { kpiId: id }, data: { kpiId: null } });
+    await db.kpiMaster.delete({ where: { id } });
     await writeAudit(db, { actorId, entity: "kpi", entityId: id, before: toRow(existing), after: null });
   },
 };

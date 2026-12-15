@@ -1,0 +1,452 @@
+// Skema database KPI Plus. Sumber kebenaran untuk migrasi di prisma/migrations.
+// Check constraint tidak bisa ditulis di sini, jadi ditambahkan manual di file migrasi SQL.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enum
+// ---------------------------------------------------------------------------
+
+enum OrgLevel {
+  DIREKTORAT
+  DIVISI
+  BAGIAN
+
+  @@map("org_level")
+}
+
+enum PositionGrade {
+  STAF
+  KABAG
+  KADIV
+  DIREKTUR
+
+  @@map("position_grade")
+}
+
+enum Perspective {
+  FINANSIAL
+  NASABAH
+  PROSES
+  PEMBELAJARAN
+
+  @@map("perspective")
+}
+
+enum Polarity {
+  HIGHER_BETTER
+  LOWER_BETTER
+
+  @@map("polarity")
+}
+
+enum PeriodStatus {
+  DRAFT
+  OPEN
+  CLOSED
+
+  @@map("period_status")
+}
+
+enum SheetStatus {
+  DRAFT
+  PREVIEW
+  SELF_ASSESSMENT
+  APPROVAL_1
+  APPROVAL_2
+  REJECTED
+  DONE
+
+  @@map("sheet_status")
+}
+
+enum ItemSource {
+  MASTER
+  CUSTOM
+
+  @@map("item_source")
+}
+
+enum HistoryAction {
+  GENERATE
+  BLAST
+  SUBMIT
+  APPROVE
+  REJECT
+  ROLLBACK
+  CHANGE_APPROVER
+  RESET
+  UNDO_RESET
+
+  @@map("history_action")
+}
+
+// ---------------------------------------------------------------------------
+// Better Auth
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?
+  // "admin" | "user". Peran atasan tidak disimpan di sini, tapi diturunkan dari approval_routes.
+  role          String   @default("user")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  sessions      Session[]
+  accounts      Account[]
+  employee      Employee?
+  snapshots     SheetSnapshot[]
+  history       ApprovalHistory[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  prefs         UserPrefs?
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime @map("expires_at") @db.Timestamptz
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "session_user_id_idx")
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "account_user_id_idx")
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@index([identifier], map: "verification_identifier_idx")
+  @@map("verification")
+}
+
+// ---------------------------------------------------------------------------
+// Data master
+// ---------------------------------------------------------------------------
+
+model OrgUnit {
+  id       Int      @id @default(autoincrement())
+  code     String   @unique
+  name     String
+  level    OrgLevel
+  parentId Int?     @map("parent_id")
+
+  parent    OrgUnit?   @relation("OrgUnitTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  OrgUnit[]  @relation("OrgUnitTree")
+  positions Position[]
+
+  @@map("org_units")
+}
+
+model Position {
+  id        Int           @id @default(autoincrement())
+  code      String        @unique
+  name      String
+  orgUnitId Int           @map("org_unit_id")
+  grade     PositionGrade
+
+  orgUnit   OrgUnit       @relation(fields: [orgUnitId], references: [id], onDelete: Restrict)
+  employees Employee[]
+  kpis      PositionKpi[]
+  sheets    KpiSheet[]
+
+  @@map("positions")
+}
+
+model Employee {
+  id         Int      @id @default(autoincrement())
+  nip        String   @unique
+  name       String
+  email      String   @unique
+  // Null untuk akun non-penilaian, misalnya Administrator.
+  positionId Int?     @map("position_id")
+  userId     String?  @unique @map("user_id")
+  isActive   Boolean  @default(true) @map("is_active")
+  joinDate   DateTime @map("join_date") @db.Date
+
+  position Position? @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  routes           ApprovalRoute[] @relation("RouteEmployee")
+  routesAsApprover1 ApprovalRoute[] @relation("RouteApprover1")
+  routesAsApprover2 ApprovalRoute[] @relation("RouteApprover2")
+  delegationsGiven  Delegation[]    @relation("DelegationApprover")
+  delegationsTaken  Delegation[]    @relation("DelegationDelegate")
+  sheets            KpiSheet[]      @relation("SheetEmployee")
+  sheetsAsApprover1 KpiSheet[]      @relation("SheetApprover1")
+  sheetsAsApprover2 KpiSheet[]      @relation("SheetApprover2")
+
+  @@map("employees")
+}
+
+model KpiMaster {
+  id            Int         @id @default(autoincrement())
+  code          String      @unique
+  name          String
+  perspective   Perspective
+  unit          String
+  polarity      Polarity
+  defaultTarget Decimal?    @map("default_target") @db.Decimal
+  description   String?
+
+  positions  PositionKpi[]
+  sheetItems KpiSheetItem[]
+
+  @@map("kpi_master")
+}
+
+model PositionKpi {
+  id         Int     @id @default(autoincrement())
+  positionId Int     @map("position_id")
+  kpiId      Int     @map("kpi_id")
+  weight     Decimal @db.Decimal(5, 2)
+  target     Decimal @db.Decimal
+
+  position Position  @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  kpi      KpiMaster @relation(fields: [kpiId], references: [id], onDelete: Restrict)
+
+  @@unique([positionId, kpiId], map: "position_kpi_position_kpi_uq")
+  @@map("position_kpi")
+}
+
+// ---------------------------------------------------------------------------
+// Periode, rute, dan lembar KPI
+// ---------------------------------------------------------------------------
+
+model Period {
+  id        Int          @id @default(autoincrement())
+  year      Int          @unique
+  name      String
+  openDate  DateTime     @map("open_date") @db.Date
+  closeDate DateTime     @map("close_date") @db.Date
+  status    PeriodStatus @default(DRAFT)
+
+  routes ApprovalRoute[]
+  sheets KpiSheet[]
+
+  @@map("periods")
+}
+
+model ApprovalRoute {
+  id          Int  @id @default(autoincrement())
+  periodId    Int  @map("period_id")
+  employeeId  Int  @map("employee_id")
+  approver1Id Int? @map("approver1_id")
+  approver2Id Int? @map("approver2_id")
+
+  period    Period    @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation("RouteEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  approver1 Employee? @relation("RouteApprover1", fields: [approver1Id], references: [id], onDelete: SetNull)
+  approver2 Employee? @relation("RouteApprover2", fields: [approver2Id], references: [id], onDelete: SetNull)
+
+  @@unique([periodId, employeeId], map: "approval_routes_period_employee_uq")
+  @@map("approval_routes")
+}
+
+model Delegation {
+  id          Int      @id @default(autoincrement())
+  approverId  Int      @map("approver_id")
+  delegateId  Int      @map("delegate_id")
+  startDate   DateTime @map("start_date") @db.Date
+  endDate     DateTime @map("end_date") @db.Date
+
+  approver Employee @relation("DelegationApprover", fields: [approverId], references: [id], onDelete: Cascade)
+  delegate Employee @relation("DelegationDelegate", fields: [delegateId], references: [id], onDelete: Cascade)
+
+  @@map("delegations")
+}
+
+model KpiSheet {
+  id          Int         @id @default(autoincrement())
+  periodId    Int         @map("period_id")
+  employeeId  Int         @map("employee_id")
+  positionId  Int         @map("position_id")
+  approver1Id Int?        @map("approver1_id")
+  approver2Id Int?        @map("approver2_id")
+  status      SheetStatus @default(PREVIEW)
+  score       Decimal?    @db.Decimal(6, 2)
+  gradeLabel  String?     @map("grade_label")
+  submittedAt DateTime?   @map("submitted_at") @db.Timestamptz
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  period    Period    @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee  Employee  @relation("SheetEmployee", fields: [employeeId], references: [id], onDelete: Cascade)
+  position  Position  @relation(fields: [positionId], references: [id], onDelete: Restrict)
+  approver1 Employee? @relation("SheetApprover1", fields: [approver1Id], references: [id], onDelete: SetNull)
+  approver2 Employee? @relation("SheetApprover2", fields: [approver2Id], references: [id], onDelete: SetNull)
+
+  items     KpiSheetItem[]
+  snapshots SheetSnapshot[]
+  history   ApprovalHistory[]
+
+  @@unique([periodId, employeeId], map: "kpi_sheets_period_employee_uq")
+  @@index([periodId, status], map: "kpi_sheets_status_idx")
+  @@index([approver1Id], map: "kpi_sheets_approver1_idx")
+  @@index([approver2Id], map: "kpi_sheets_approver2_idx")
+  @@map("kpi_sheets")
+}
+
+model KpiSheetItem {
+  id           Int         @id @default(autoincrement())
+  sheetId      Int         @map("sheet_id")
+  kpiId        Int?        @map("kpi_id")
+  source       ItemSource
+  name         String
+  perspective  Perspective
+  unit         String
+  polarity     Polarity
+  weight       Decimal     @db.Decimal(5, 2)
+  target       Decimal     @db.Decimal
+  actual       Decimal?    @db.Decimal
+  achievement  Decimal?    @db.Decimal(6, 2)
+  score        Decimal?    @db.Decimal(6, 2)
+  evidenceUrl  String?     @map("evidence_url")
+  reviewerNote String?     @map("reviewer_note")
+
+  sheet KpiSheet   @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  kpi   KpiMaster? @relation(fields: [kpiId], references: [id], onDelete: SetNull)
+
+  @@index([sheetId], map: "kpi_sheet_items_sheet_idx")
+  @@map("kpi_sheet_items")
+}
+
+model SheetSnapshot {
+  id        Int      @id @default(autoincrement())
+  sheetId   Int      @map("sheet_id")
+  data      Json
+  createdBy String?  @map("created_by")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  sheet   KpiSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  creator User?    @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([sheetId], map: "sheet_snapshots_sheet_idx")
+  @@map("sheet_snapshots")
+}
+
+model ApprovalHistory {
+  id         Int           @id @default(autoincrement())
+  sheetId    Int           @map("sheet_id")
+  actorId    String?       @map("actor_id")
+  action     HistoryAction
+  fromStatus SheetStatus?  @map("from_status")
+  toStatus   SheetStatus   @map("to_status")
+  note       String?
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  sheet KpiSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  actor User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([sheetId], map: "approval_history_sheet_idx")
+  @@map("approval_history")
+}
+
+// ---------------------------------------------------------------------------
+// Sistem
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  userId    String    @map("user_id")
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt], map: "notifications_user_idx")
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  actorId   String?  @map("actor_id")
+  entity    String
+  entityId  String   @map("entity_id")
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId], map: "audit_logs_entity_idx")
+  @@map("audit_logs")
+}
+
+model CompanyProfile {
+  id            Int     @id @default(autoincrement())
+  name          String
+  tagline       String?
+  description   String?
+  logoUrl       String? @map("logo_url")
+  primaryColor  String  @map("primary_color")
+  accentColor   String  @map("accent_color")
+  address       String?
+  email         String?
+  phone         String?
+  ownerName     String? @map("owner_name")
+  ownerPhotoUrl String? @map("owner_photo_url")
+  ownerBio      String? @map("owner_bio")
+  githubUrl     String? @map("github_url")
+  linkedinUrl   String? @map("linkedin_url")
+  portfolioUrl  String? @map("portfolio_url")
+
+  @@map("company_profile")
+}
+
+model UserPrefs {
+  userId        String  @id @map("user_id")
+  tourCompleted Boolean @default(false) @map("tour_completed")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_prefs")
+}

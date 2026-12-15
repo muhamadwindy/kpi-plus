@@ -21,7 +21,7 @@ export async function generateAction(periodId: number, employeeId?: number): Pro
   try {
     const pid = idSchema.parse(periodId);
     const eid = employeeId === undefined ? undefined : idSchema.parse(employeeId);
-    const r = await db.transaction((tx) => generateSheets(tx, pid, user.id, eid));
+    const r = await db.$transaction((tx) => generateSheets(tx, pid, user.id, eid));
     revalidatePath("/admin/generate");
     if (eid) return { success: "Lembar di-generate ulang dari data master terbaru." };
     const parts = [`${r.created} lembar baru`, `${r.regenerated} di-generate ulang`];
@@ -35,7 +35,7 @@ export async function generateAction(periodId: number, employeeId?: number): Pro
 export async function blastAction(periodId: number): Promise<FormState> {
   const { user } = await requireRole("admin");
   try {
-    const r = await db.transaction((tx) => blastSheets(tx, idSchema.parse(periodId), user.id));
+    const r = await db.$transaction((tx) => blastSheets(tx, idSchema.parse(periodId), user.id));
     revalidatePath("/admin/generate");
     return { success: `${r.blasted} lembar dikirim ke pegawai. Notifikasi sudah terkirim.` };
   } catch (err) {

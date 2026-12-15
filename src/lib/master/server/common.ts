@@ -13,19 +13,27 @@ export class MasterError extends Error {
   }
 }
 
-/** Kode error Postgres (mis. 23505 unique, 23503 foreign key), menelusuri error yang dibungkus Drizzle. */
+export const PG_UNIQUE = "23505";
+export const PG_FOREIGN_KEY = "23503";
+
+// Prisma membungkus pelanggaran constraint dengan kodenya sendiri.
+const PRISMA_TO_PG: Record<string, string> = { P2002: PG_UNIQUE, P2003: PG_FOREIGN_KEY };
+
+/**
+ * Kode error Postgres (mis. 23505 unique, 23503 foreign key). Menelusuri error yang dibungkus
+ * Prisma atau driver adapter-nya, dan menerjemahkan kode Prisma ke kode Postgres.
+ */
 export function pgErrorCode(err: unknown): string | undefined {
   let current: unknown = err;
   for (let depth = 0; current && depth < 5; depth++) {
-    const code = (current as { code?: unknown }).code;
-    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    const { code, originalCode } = current as { code?: unknown; originalCode?: unknown };
+    if (typeof code === "string" && PRISMA_TO_PG[code]) return PRISMA_TO_PG[code];
+    if (typeof originalCode === "string" && /^[0-9A-Z]{5}$/.test(originalCode)) return originalCode;
+    if (typeof code === "string" && /^[0-9]{2}[0-9A-Z]{3}$/.test(code)) return code;
     current = (current as { cause?: unknown }).cause;
   }
   return undefined;
 }
-
-export const PG_UNIQUE = "23505";
-export const PG_FOREIGN_KEY = "23503";
 
 export type { ListRow };
 

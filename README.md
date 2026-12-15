@@ -10,7 +10,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 
 ## Progres
 
-- [x] 1. Setup Next.js, Drizzle, Neon, Better Auth (login, logout, ganti password)
+- [x] 1. Setup Next.js, Prisma, Neon, Better Auth (login, logout, ganti password)
 - [x] 2. Skema database, migrasi, dan seed dari CSV
 - [x] 3. Layout, navigasi per role, lonceng notifikasi
 - [x] 4. CRUD data master + import/export CSV & Excel
@@ -108,7 +108,7 @@ flowchart LR
     Next --> Domain[lib/domain<br/>skor, hierarki unit]
     Next --> Queries[lib/db/queries<br/>lib/master/server]
     Auth --> DB[(Neon PostgreSQL)]
-    Queries -->|Drizzle ORM| DB
+    Queries -->|Prisma| DB
 ```
 
 Pembagian tanggung jawabnya sebagai berikut:
@@ -146,8 +146,8 @@ Saat lembar di-generate, nama, bobot, dan target item disalin dari master. Karen
 | Pilihan | Alasan |
 |---|---|
 | **Next.js App Router + Server Actions** | Form langsung memanggil fungsi server tanpa lapisan REST terpisah. Validasi Zod yang sama dipakai di form dan di server. |
-| **Neon + Drizzle ORM** | PostgreSQL serverless yang cocok dengan Vercel. Drizzle memberi query bertipe tanpa SQL string mentah. Driver WebSocket dipakai karena import dan workflow butuh transaksi. |
-| **Migrasi, bukan `db push`** | Setiap perubahan skema tersimpan sebagai file SQL di [`drizzle/`](drizzle/), sehingga bisa direview dan diulang. |
+| **Neon + Prisma 7** | PostgreSQL serverless yang cocok dengan Vercel. Prisma memberi query bertipe dari satu file skema yang mudah dibaca. Adapter Neon (WebSocket) dipakai karena import dan workflow butuh transaksi interaktif. |
+| **Migrasi, bukan `db push`** | Setiap perubahan skema tersimpan sebagai file SQL di [`prisma/migrations/`](prisma/migrations/), sehingga bisa direview dan diulang. Check constraint yang tidak bisa ditulis di `schema.prisma` ditambahkan langsung di file migrasinya. |
 | **Better Auth** | Hash password, sesi di database, dan ganti password tersedia bawaan, tanpa layanan auth pihak ketiga. |
 | **Seed deterministik** | Angka realisasi dibuat dengan PRNG ber-seed tetap, jadi Reset Demo selalu menghasilkan data yang sama. |
 | **PGlite untuk test** | Test integrasi menjalankan migrasi asli dan seed di Postgres in-process, tanpa Docker atau koneksi ke Neon. |
@@ -174,10 +174,11 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 
 | Script | Fungsi |
 |---|---|
-| `npm run db:generate` | Buat file migrasi baru setelah skema di `src/lib/db/schema` diubah |
+| `npm run db:migration -- --name <nama>` | Buat file migrasi baru setelah `prisma/schema.prisma` diubah (tanpa langsung menjalankannya) |
 | `npm run db:migrate` | Jalankan migrasi yang belum diterapkan |
+| `npm run db:generate` | Buat ulang client Prisma (otomatis saat `npm install` dan `npm run build`) |
 | `npm run db:seed` | Kosongkan database lalu isi ulang data demo (dalam satu transaksi) |
-| `npm run db:studio` | Buka Drizzle Studio |
+| `npm run db:studio` | Buka Prisma Studio |
 | `npm test` | Jalankan semua test |
 
 ## Test
@@ -208,11 +209,11 @@ src/
 â”œâ”€â”€ components/          UI bersama + komponen shadcn di components/ui
 â”œâ”€â”€ lib/
 â”‚   â”œâ”€â”€ domain/          aturan bisnis murni (skor, hierarki unit)
-â”‚   â”œâ”€â”€ db/              skema Drizzle, query, seed
+â”‚   â”œâ”€â”€ db/              client Prisma, query, seed
 â”‚   â”œâ”€â”€ master/          definisi + logika server data master
 â”‚   â””â”€â”€ viewer.ts        user aktif, role, requireRole
 â””â”€â”€ proxy.ts             redirect ke /login jika belum masuk
-drizzle/                 file migrasi SQL
+prisma/                  schema.prisma + file migrasi SQL
 seed/                    CSV sumber data master
 docs/SPEC.md             spesifikasi lengkap
 ```

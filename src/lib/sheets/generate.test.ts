@@ -1,6 +1,5 @@
-import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import * as schema from "@/lib/db/schema";
+import { fromDateString } from "@/lib/db/convert";
 import { autoFillRoutes } from "@/lib/routes/server";
 import { createTestDb } from "@/test/db";
 import { blastSheets, generateSheets, getPreview } from "./generate";
@@ -10,16 +9,19 @@ let periodId: number;
 const ADMIN = "usr_bs9999";
 
 async function employeeId(nip: string) {
-  const [e] = await db.select({ id: schema.employees.id }).from(schema.employees).where(eq(schema.employees.nip, nip));
-  return e.id;
+  return (await db.employee.findUniqueOrThrow({ select: { id: true }, where: { nip } })).id;
 }
 
 beforeAll(async () => {
   db = await createTestDb();
-  const [p] = await db
-    .insert(schema.periods)
-    .values({ year: 2027, name: "Penilaian KPI 2027", openDate: "2027-01-15", closeDate: "2027-12-31" })
-    .returning();
+  const p = await db.period.create({
+    data: {
+      year: 2027,
+      name: "Penilaian KPI 2027",
+      openDate: fromDateString("2027-01-15"),
+      closeDate: fromDateString("2027-12-31"),
+    },
+  });
   periodId = p.id;
   await autoFillRoutes(db, periodId, false, ADMIN);
 });
@@ -36,13 +38,8 @@ describe("generate → preview → blast", () => {
   });
 
   it("generate ulang mengambil data master terbaru dan menandai bobot yang tidak 100", async () => {
-    const [mapping] = await db
-      .select()
-      .from(schema.positionKpi)
-      .innerJoin(schema.positions, eq(schema.positions.id, schema.positionKpi.positionId))
-      .where(eq(schema.positions.code, "P-STAF-KRT"))
-      .limit(1);
-    await db.update(schema.positionKpi).set({ weight: mapping.position_kpi.weight + 5 }).where(eq(schema.positionKpi.id, mapping.position_kpi.id));
+    const mapping = await db.positionKpi.findFirstOrThrow({ where: { position: { code: "P-STAF-KRT" } } });
+    await db.positionKpi.update({ where: { id: mapping.id }, data: { weight: { increment: 5 } } });
 
     const dewi = await employeeId("BS0008");
     expect(await generateSheets(db, periodId, ADMIN, dewi)).toEqual({ created: 0, regenerated: 1, skipped: 0 });
@@ -51,24 +48,22 @@ describe("generate → preview → blast", () => {
     expect(sheet.issues[0]).toMatch(/Total bobot 105/);
 
     // Blast ditolak selama ada lembar bermasalah.
-    await db.update(schema.periods).set({ status: "OPEN" }).where(eq(schema.periods.id, periodId));
+    await db.period.update({ where: { id: periodId }, data: { status: "OPEN" } });
     await expect(blastSheets(db, periodId, ADMIN)).rejects.toThrow(/masih bermasalah/);
 
-    await db.update(schema.positionKpi).set({ weight: mapping.position_kpi.weight }).where(eq(schema.positionKpi.id, mapping.position_kpi.id));
+    await db.positionKpi.update({ where: { id: mapping.id }, data: { weight: mapping.weight } });
     await generateSheets(db, periodId, ADMIN);
   });
 
   it("blast memindahkan semua lembar ke self assessment, mencatat riwayat, dan mengirim notifikasi", async () => {
     expect(await blastSheets(db, periodId, ADMIN)).toEqual({ blasted: 26 });
 
-    const sheets = await db.select().from(schema.kpiSheets).where(eq(schema.kpiSheets.periodId, periodId));
+    const sheets = await db.kpiSheet.findMany({ where: { periodId } });
     expect(sheets.every((s) => s.status === "SELF_ASSESSMENT")).toBe(true);
 
-    const [dewiUser] = await db.select().from(schema.user).where(eq(schema.user.email, "dewi.lestari@banksulistiyo.id"));
-    const notes = await db
-      .select()
-      .from(schema.notifications)
-      .where(and(eq(schema.notifications.userId, dewiUser.id), eq(schema.notifications.title, "Lembar KPI 2027 siap diisi")));
+    const notes = await db.notification.findMany({
+      where: { user: { email: "dewi.lestari@banksulistiyo.id" }, title: "Lembar KPI 2027 siap diisi" },
+    });
     expect(notes).toHaveLength(1);
   });
 
@@ -77,8 +72,7 @@ describe("generate → preview → blast", () => {
   });
 
   it("perubahan master setelah generate tidak mengubah item lembar", async () => {
-    await db.update(schema.kpiMaster).set({ name: "Nama baru" }).where(eq(schema.kpiMaster.code, "FIN-01"));
-    const renamed = await db.select().from(schema.kpiSheetItems).where(eq(schema.kpiSheetItems.name, "Nama baru"));
-    expect(renamed).toHaveLength(0);
+    await db.kpiMaster.update({ where: { code: "FIN-01" }, data: { name: "Nama baru" } });
+    expect(await db.kpiSheetItem.count({ where: { name: "Nama baru" } })).toBe(0);
   });
 });

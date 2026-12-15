@@ -1,30 +1,23 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import type { Prisma } from "@/generated/prisma/client";
+import { num } from "@/lib/db/convert";
 import { writeAudit } from "@/lib/db/queries/audit";
-import { kpiMaster, positionKpi, positions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { type ListRow, toListRow, MasterError, type MasterHandler, mustExist } from "./common";
 
-async function select(db: Db, where?: { id?: number; positionId?: number; kpiId?: number }) {
-  return db
-    .select({
-      id: positionKpi.id,
-      position_code: positions.code,
-      kpi_code: kpiMaster.code,
-      weight: positionKpi.weight,
-      target: positionKpi.target,
-    })
-    .from(positionKpi)
-    .innerJoin(positions, eq(positions.id, positionKpi.positionId))
-    .innerJoin(kpiMaster, eq(kpiMaster.id, positionKpi.kpiId))
-    .where(
-      where?.id
-        ? eq(positionKpi.id, where.id)
-        : where?.positionId && where.kpiId
-          ? and(eq(positionKpi.positionId, where.positionId), eq(positionKpi.kpiId, where.kpiId))
-          : undefined,
-    )
-    .orderBy(asc(positions.code), asc(kpiMaster.code));
+async function select(db: Db, where?: Prisma.PositionKpiWhereInput) {
+  const rows = await db.positionKpi.findMany({
+    include: { position: { select: { code: true } }, kpi: { select: { code: true } } },
+    where,
+    orderBy: [{ position: { code: "asc" } }, { kpi: { code: "asc" } }],
+  });
+  return rows.map((m) => ({
+    id: m.id,
+    position_code: m.position.code,
+    kpi_code: m.kpi.code,
+    weight: num(m.weight),
+    target: num(m.target),
+  }));
 }
 
 const toRow = (row: Awaited<ReturnType<typeof select>>[number]): ListRow => toListRow(row);
@@ -35,21 +28,21 @@ export const positionKpiHandler: MasterHandler<"position-kpi"> = {
   },
 
   async save(db, row, id, actorId) {
-    const [pos] = await db.select({ id: positions.id }).from(positions).where(eq(positions.code, row.position_code));
-    const positionId = mustExist(pos, `Posisi "${row.position_code}" tidak ditemukan`, "position_code").id;
-    const [kpi] = await db.select({ id: kpiMaster.id }).from(kpiMaster).where(eq(kpiMaster.code, row.kpi_code));
-    const kpiId = mustExist(kpi, `KPI "${row.kpi_code}" tidak ditemukan`, "kpi_code").id;
+    const pos = await db.position.findUnique({ select: { id: true }, where: { code: row.position_code } });
+    const positionId = mustExist(pos ?? undefined, `Posisi "${row.position_code}" tidak ditemukan`, "position_code").id;
+    const kpi = await db.kpiMaster.findUnique({ select: { id: true }, where: { code: row.kpi_code } });
+    const kpiId = mustExist(kpi ?? undefined, `KPI "${row.kpi_code}" tidak ditemukan`, "kpi_code").id;
 
     const [existing] = await select(db, id ? { id } : { positionId, kpiId });
     if (id && !existing) throw new MasterError("Data tidak ditemukan");
 
-    const values = { positionId, kpiId, weight: row.weight, target: row.target };
+    const data = { positionId, kpiId, weight: row.weight, target: row.target };
     if (existing) {
-      await db.update(positionKpi).set(values).where(eq(positionKpi.id, existing.id));
+      await db.positionKpi.update({ where: { id: existing.id }, data });
       await writeAudit(db, { actorId, entity: "position-kpi", entityId: existing.id, before: toRow(existing), after: row });
       return "updated";
     }
-    const [inserted] = await db.insert(positionKpi).values(values).returning({ id: positionKpi.id });
+    const inserted = await db.positionKpi.create({ data, select: { id: true } });
     await writeAudit(db, { actorId, entity: "position-kpi", entityId: inserted.id, before: null, after: row });
     return "inserted";
   },
@@ -57,7 +50,7 @@ export const positionKpiHandler: MasterHandler<"position-kpi"> = {
   async remove(db, id, actorId) {
     const [existing] = await select(db, { id });
     if (!existing) throw new MasterError("Data tidak ditemukan");
-    await db.delete(positionKpi).where(eq(positionKpi.id, id));
+    await db.positionKpi.delete({ where: { id } });
     await writeAudit(db, { actorId, entity: "position-kpi", entityId: id, before: toRow(existing), after: null });
   },
 };

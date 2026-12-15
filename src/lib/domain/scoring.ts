@@ -1,4 +1,4 @@
-import type { Polarity } from "@/lib/db/schema/enums";
+import type { Polarity } from "@/lib/db/enums";
 
 export const ACHIEVEMENT_CAP = 120;
 

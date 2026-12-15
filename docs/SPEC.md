@@ -23,7 +23,7 @@ Nama folder sengaja `source`, bukan `app`, supaya tidak tertukar dengan folder `
 ## Stack
 
 - Next.js (App Router, TypeScript, Server Actions)
-- Neon (PostgreSQL) + Drizzle ORM
+- Neon (PostgreSQL) + Prisma 7 (adapter Neon)
 - Better Auth: login, logout, ganti password, lupa/reset password
 - shadcn/ui + Tailwind
 - Deploy ke Vercel
@@ -42,7 +42,7 @@ Nama folder sengaja `source`, bukan `app`, supaya tidak tertukar dengan folder `
 - **SOLID**:
   - Satu modul punya satu tanggung jawab: query DB di `lib/db/queries`, aturan bisnis (transisi status, hitung skor) di `lib/domain`, UI di `components`/`app`.
   - Komponen menerima data lewat props, tidak mengambil data sendiri secara tersembunyi.
-- **KISS**: solusi paling sederhana yang benar. Server Actions + Drizzle langsung, tanpa lapisan repository/service generik.
+- **KISS**: solusi paling sederhana yang benar. Server Actions + Prisma langsung, tanpa lapisan repository/service generik.
 - **YAGNI**: jangan bikin fitur, opsi konfigurasi, atau abstraksi yang belum dipakai.
 - **DRY**: aturan yang dipakai di banyak tempat ditulis sekali.
   - Transisi status workflow ada di satu state machine (`lib/domain/workflow.ts`).
@@ -245,7 +245,7 @@ Disimpan di tabel `company_profile` (satu baris). Default: Bank Sulistiyo.
   - Ganti password membatalkan session lain.
 - **Password**: minimal 8 karakter, wajib huruf dan angka.
 - **Otorisasi di server**: setiap server action dan route mengecek role dan kepemilikan data, misalnya pegawai hanya bisa mengakses lembarnya sendiri dan atasan hanya bisa mengakses lembar bawahannya. Pengecekan dibuat sebagai satu helper (`requireRole`, `requireSheetAccess`), bukan diulang di setiap action.
-- **Validasi input**: semua input divalidasi Zod di server. Query DB hanya lewat Drizzle (parameterized), tanpa SQL string mentah.
+- **Validasi input**: semua input divalidasi Zod di server. Query DB hanya lewat Prisma (parameterized), tanpa SQL string mentah dari input pengguna.
 - **Upload**:
   - Validasi tipe file (PDF/JPG/PNG) dan ukuran (maksimal 2 MB).
   - Nama file diacak.
@@ -257,7 +257,7 @@ Disimpan di tabel `company_profile` (satu baris). Default: Bank Sulistiyo.
 - **Rahasia**: semua kunci di `.env`; `.env.example` tanpa nilai asli di repo.
 - **Error**: pesan error ke user generik, detailnya hanya di log server.
 
-## Skema Database (Drizzle)
+## Skema Database (Prisma)
 
 Tabel auth (`user`, `session`, `account`, `verification`) dibuat oleh Better Auth.
 
@@ -312,7 +312,7 @@ Akun demo yang ditampilkan di halaman login:
 
 ## Urutan Pengerjaan
 
-1. Setup Next.js, Drizzle, Neon, dan Better Auth (login, logout, ganti password).
+1. Setup Next.js, Prisma, Neon, dan Better Auth (login, logout, ganti password).
 2. Skema DB, migrasi, dan seed dari CSV.
 3. Layout, navigasi per role, dan lonceng notifikasi.
 4. CRUD data master + import/export.

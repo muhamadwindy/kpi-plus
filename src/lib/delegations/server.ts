@@ -1,31 +1,25 @@
 import "server-only";
-import { and, desc, eq, gte, lte } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { fromDateString, toDateString } from "@/lib/db/convert";
 import { writeAudit } from "@/lib/db/queries/audit";
-import { delegations, employees } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { MasterError } from "@/lib/master/server/common";
 
-const approver = alias(employees, "approver");
-const delegate = alias(employees, "delegate");
-
 /** Daftar delegasi; approverId diisi untuk membatasi ke milik satu atasan. */
 export async function listDelegations(db: Db, approverId?: number) {
-  return db
-    .select({
-      id: delegations.id,
-      approverId: delegations.approverId,
-      approverName: approver.name,
-      delegateId: delegations.delegateId,
-      delegateName: delegate.name,
-      startDate: delegations.startDate,
-      endDate: delegations.endDate,
-    })
-    .from(delegations)
-    .innerJoin(approver, eq(approver.id, delegations.approverId))
-    .innerJoin(delegate, eq(delegate.id, delegations.delegateId))
-    .where(approverId ? eq(delegations.approverId, approverId) : undefined)
-    .orderBy(desc(delegations.startDate));
+  const rows = await db.delegation.findMany({
+    include: { approver: { select: { name: true } }, delegate: { select: { name: true } } },
+    where: approverId ? { approverId } : undefined,
+    orderBy: { startDate: "desc" },
+  });
+  return rows.map((d) => ({
+    id: d.id,
+    approverId: d.approverId,
+    approverName: d.approver.name,
+    delegateId: d.delegateId,
+    delegateName: d.delegate.name,
+    startDate: toDateString(d.startDate),
+    endDate: toDateString(d.endDate),
+  }));
 }
 
 export type DelegationRow = Awaited<ReturnType<typeof listDelegations>>[number];
@@ -35,36 +29,38 @@ export async function createDelegation(
   input: { approverId: number; delegateId: number; startDate: string; endDate: string },
   actorId: string,
 ) {
-  const [person] = await db
-    .select({ id: employees.id })
-    .from(employees)
-    .where(and(eq(employees.id, input.delegateId), eq(employees.isActive, true)));
+  const person = await db.employee.findFirst({ select: { id: true }, where: { id: input.delegateId, isActive: true } });
   if (!person) throw new MasterError("Pengganti tidak ditemukan atau tidak aktif", "delegate_id");
 
+  const startDate = fromDateString(input.startDate);
+  const endDate = fromDateString(input.endDate);
+
   // Satu atasan hanya boleh punya satu delegasi di rentang tanggal yang sama.
-  const [clash] = await db
-    .select({ id: delegations.id })
-    .from(delegations)
-    .where(
-      and(
-        eq(delegations.approverId, input.approverId),
-        lte(delegations.startDate, input.endDate),
-        gte(delegations.endDate, input.startDate),
-      ),
-    )
-    .limit(1);
+  const clash = await db.delegation.findFirst({
+    select: { id: true },
+    where: { approverId: input.approverId, startDate: { lte: endDate }, endDate: { gte: startDate } },
+  });
   if (clash) throw new MasterError("Sudah ada delegasi lain di rentang tanggal ini", "start_date");
 
-  const [row] = await db.insert(delegations).values(input).returning({ id: delegations.id });
+  const row = await db.delegation.create({
+    select: { id: true },
+    data: { approverId: input.approverId, delegateId: input.delegateId, startDate, endDate },
+  });
   await writeAudit(db, { actorId, entity: "delegations", entityId: row.id, before: null, after: input });
 }
 
 /** approverId diisi jika yang menghapus adalah atasan itu sendiri (bukan admin). */
 export async function deleteDelegation(db: Db, id: number, actorId: string, approverId?: number) {
-  const [existing] = await db.select().from(delegations).where(eq(delegations.id, id));
+  const existing = await db.delegation.findUnique({ where: { id } });
   if (!existing || (approverId !== undefined && existing.approverId !== approverId)) {
     throw new MasterError("Delegasi tidak ditemukan");
   }
-  await db.delete(delegations).where(eq(delegations.id, id));
-  await writeAudit(db, { actorId, entity: "delegations", entityId: id, before: existing, after: null });
+  await db.delegation.delete({ where: { id } });
+  await writeAudit(db, {
+    actorId,
+    entity: "delegations",
+    entityId: id,
+    before: { ...existing, startDate: toDateString(existing.startDate), endDate: toDateString(existing.endDate) },
+    after: null,
+  });
 }

@@ -1,27 +1,18 @@
 import "server-only";
-import { asc, eq, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import type { Prisma } from "@/generated/prisma/client";
 import { writeAudit } from "@/lib/db/queries/audit";
-import { orgUnits, positions } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { LEVEL_ORDER, validateParent } from "@/lib/domain/org";
 import { type ListRow, toListRow, MasterError, type MasterHandler, mustExist } from "./common";
 
-const parent = alias(orgUnits, "parent");
-
-async function select(db: Db, where?: { id?: number; code?: string }) {
-  return db
-    .select({
-      id: orgUnits.id,
-      code: orgUnits.code,
-      name: orgUnits.name,
-      level: orgUnits.level,
-      parent_code: parent.code,
-    })
-    .from(orgUnits)
-    .leftJoin(parent, eq(parent.id, orgUnits.parentId))
-    .where(where?.id ? eq(orgUnits.id, where.id) : where?.code ? eq(orgUnits.code, where.code) : undefined)
-    .orderBy(sql`case ${orgUnits.level} when 'DIREKTORAT' then 0 when 'DIVISI' then 1 else 2 end`, asc(orgUnits.code));
+// Enum Postgres diurutkan sesuai urutan deklarasinya: DIREKTORAT, DIVISI, BAGIAN.
+async function select(db: Db, where?: Prisma.OrgUnitWhereInput) {
+  const rows = await db.orgUnit.findMany({
+    include: { parent: { select: { code: true } } },
+    where,
+    orderBy: [{ level: "asc" }, { code: "asc" }],
+  });
+  return rows.map((u) => ({ id: u.id, code: u.code, name: u.name, level: u.level, parent_code: u.parent?.code ?? null }));
 }
 
 const toRow = (row: Awaited<ReturnType<typeof select>>[number]): ListRow => toListRow(row);
@@ -38,8 +29,8 @@ export const orgUnitsHandler: MasterHandler<"org-units"> = {
     let parentId: number | null = null;
     let parentLevel: (typeof row)["level"] | null = null;
     if (row.parent_code) {
-      const [p] = await db.select().from(orgUnits).where(eq(orgUnits.code, row.parent_code));
-      const found = mustExist(p, `Unit induk "${row.parent_code}" tidak ditemukan`, "parent_code");
+      const p = await db.orgUnit.findUnique({ where: { code: row.parent_code } });
+      const found = mustExist(p ?? undefined, `Unit induk "${row.parent_code}" tidak ditemukan`, "parent_code");
       if (existing && found.id === existing.id) throw new MasterError("Unit tidak boleh menjadi induk dirinya sendiri", "parent_code");
       parentId = found.id;
       parentLevel = found.level;
@@ -47,13 +38,13 @@ export const orgUnitsHandler: MasterHandler<"org-units"> = {
     const hierarchyError = validateParent(row.level, parentLevel);
     if (hierarchyError) throw new MasterError(hierarchyError, "parent_code");
 
-    const values = { code: row.code, name: row.name, level: row.level, parentId };
+    const data = { code: row.code, name: row.name, level: row.level, parentId };
     if (existing) {
-      await db.update(orgUnits).set(values).where(eq(orgUnits.id, existing.id));
+      await db.orgUnit.update({ where: { id: existing.id }, data });
       await writeAudit(db, { actorId, entity: "org-units", entityId: existing.id, before: toRow(existing), after: row });
       return "updated";
     }
-    const [inserted] = await db.insert(orgUnits).values(values).returning({ id: orgUnits.id });
+    const inserted = await db.orgUnit.create({ data, select: { id: true } });
     await writeAudit(db, { actorId, entity: "org-units", entityId: inserted.id, before: null, after: row });
     return "inserted";
   },
@@ -61,10 +52,10 @@ export const orgUnitsHandler: MasterHandler<"org-units"> = {
   async remove(db, id, actorId) {
     const [existing] = await select(db, { id });
     if (!existing) throw new MasterError("Data tidak ditemukan");
-    const [child] = await db.select({ id: orgUnits.id }).from(orgUnits).where(eq(orgUnits.parentId, id)).limit(1);
-    const [pos] = await db.select({ id: positions.id }).from(positions).where(eq(positions.orgUnitId, id)).limit(1);
+    const child = await db.orgUnit.findFirst({ select: { id: true }, where: { parentId: id } });
+    const pos = await db.position.findFirst({ select: { id: true }, where: { orgUnitId: id } });
     if (child || pos) throw new MasterError("Unit masih punya sub-unit atau posisi. Pindahkan dulu.");
-    await db.delete(orgUnits).where(eq(orgUnits.id, id));
+    await db.orgUnit.delete({ where: { id } });
     await writeAudit(db, { actorId, entity: "org-units", entityId: id, before: toRow(existing), after: null });
   },
 

@@ -33,7 +33,7 @@ export async function saveRouteAction(
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
 
   try {
-    await db.transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       await requireEditablePeriod(tx, periodId);
       await saveRoute(
         tx,
@@ -56,7 +56,7 @@ export async function saveRouteAction(
 export async function autoFillRoutesAction(periodId: number, overwrite: boolean): Promise<FormState> {
   const { user } = await requireRole("admin");
   try {
-    const result = await db.transaction(async (tx) => {
+    const result = await db.$transaction(async (tx) => {
       await requireEditablePeriod(tx, periodId);
       return autoFillRoutes(tx, periodId, Boolean(overwrite), user.id);
     });

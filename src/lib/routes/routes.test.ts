@@ -1,6 +1,5 @@
-import { and, eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import * as schema from "@/lib/db/schema";
+import { fromDateString } from "@/lib/db/convert";
 import { readCsv } from "@/lib/db/seed/csv";
 import { createDelegation, deleteDelegation } from "@/lib/delegations/server";
 import { createTestDb, SEED_DIR } from "@/test/db";
@@ -11,16 +10,24 @@ let periodId: number;
 const ADMIN = "usr_bs9999";
 
 async function nipToId() {
-  const rows = await db.select({ id: schema.employees.id, nip: schema.employees.nip }).from(schema.employees);
+  const rows = await db.employee.findMany({ select: { id: true, nip: true } });
   return new Map(rows.map((r) => [r.nip, r.id]));
+}
+
+function routeOf(employeeId: number) {
+  return db.approvalRoute.findUniqueOrThrow({ where: { periodId_employeeId: { periodId, employeeId } } });
 }
 
 beforeAll(async () => {
   db = await createTestDb();
-  const [p] = await db
-    .insert(schema.periods)
-    .values({ year: 2027, name: "Penilaian KPI 2027", openDate: "2027-01-15", closeDate: "2027-12-31" })
-    .returning();
+  const p = await db.period.create({
+    data: {
+      year: 2027,
+      name: "Penilaian KPI 2027",
+      openDate: fromDateString("2027-01-15"),
+      closeDate: fromDateString("2027-12-31"),
+    },
+  });
   periodId = p.id;
 });
 
@@ -35,14 +42,10 @@ describe("autoFillRoutes", () => {
       approver1Id: r.approver1_nip ? ids.get(r.approver1_nip) : null,
       approver2Id: r.approver2_nip ? ids.get(r.approver2_nip) : null,
     }));
-    const actual = await db
-      .select({
-        employeeId: schema.approvalRoutes.employeeId,
-        approver1Id: schema.approvalRoutes.approver1Id,
-        approver2Id: schema.approvalRoutes.approver2Id,
-      })
-      .from(schema.approvalRoutes)
-      .where(eq(schema.approvalRoutes.periodId, periodId));
+    const actual = await db.approvalRoute.findMany({
+      select: { employeeId: true, approver1Id: true, approver2Id: true },
+      where: { periodId },
+    });
 
     const byEmployee = (a: { employeeId?: number }, b: { employeeId?: number }) => a.employeeId! - b.employeeId!;
     expect(actual.sort(byEmployee)).toEqual(expected.sort(byEmployee));
@@ -55,18 +58,10 @@ describe("autoFillRoutes", () => {
 
     const result = await autoFillRoutes(db, periodId, false, ADMIN);
     expect(result.filled).toBe(0);
-    const [route] = await db
-      .select()
-      .from(schema.approvalRoutes)
-      .where(and(eq(schema.approvalRoutes.periodId, periodId), eq(schema.approvalRoutes.employeeId, dewi)));
-    expect(route.approver1Id).toBe(ids.get("BS0003"));
+    expect((await routeOf(dewi)).approver1Id).toBe(ids.get("BS0003"));
 
     await autoFillRoutes(db, periodId, true, ADMIN);
-    const [overwritten] = await db
-      .select()
-      .from(schema.approvalRoutes)
-      .where(and(eq(schema.approvalRoutes.periodId, periodId), eq(schema.approvalRoutes.employeeId, dewi)));
-    expect(overwritten.approver1Id).toBe(ids.get("BS0007"));
+    expect((await routeOf(dewi)).approver1Id).toBe(ids.get("BS0007"));
   });
 
   it("menolak pegawai menjadi atasan dirinya sendiri", async () => {
@@ -88,9 +83,9 @@ describe("delegasi", () => {
       /rentang tanggal/,
     );
 
-    const [row] = await db.select().from(schema.delegations).where(eq(schema.delegations.approverId, budi));
+    const row = await db.delegation.findFirstOrThrow({ where: { approverId: budi } });
     await expect(deleteDelegation(db, row.id, ADMIN, ids.get("BS0003"))).rejects.toThrow(/tidak ditemukan/);
     await deleteDelegation(db, row.id, ADMIN, budi);
-    expect(await db.$count(schema.delegations)).toBe(0);
+    expect(await db.delegation.count()).toBe(0);
   });
 });

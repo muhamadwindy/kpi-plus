@@ -34,7 +34,7 @@ export async function saveMasterAction(
   try {
     const rowId = id === null ? null : idSchema.parse(id);
     // Satu transaksi supaya data dan audit log selalu konsisten.
-    await db.transaction((tx) => getHandler(entity).save(tx, parsed.data as never, rowId, user.id));
+    await db.$transaction((tx) => getHandler(entity).save(tx, parsed.data as never, rowId, user.id));
   } catch (err) {
     return { values, ...friendly(err, "saveMasterAction") };
   }
@@ -46,7 +46,7 @@ export async function deleteMasterAction(entity: string, id: string): Promise<Fo
   const { user } = await requireRole("admin");
   if (!isEntityKey(entity)) return { error: "Data tidak dikenal." };
   try {
-    await db.transaction((tx) => getHandler(entity).remove(tx, idSchema.parse(id), user.id));
+    await db.$transaction((tx) => getHandler(entity).remove(tx, idSchema.parse(id), user.id));
   } catch (err) {
     return friendly(err, "deleteMasterAction");
   }
