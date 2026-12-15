@@ -15,6 +15,8 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  // "admin" | "user". Peran atasan tidak disimpan di sini, tapi diturunkan dari approval_routes.
+  role: text("role").notNull().default("user"),
   ...timestamps,
 });
 

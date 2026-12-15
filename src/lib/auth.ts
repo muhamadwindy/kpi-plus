@@ -7,6 +7,11 @@ import * as schema from "@/lib/db/schema";
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   database: drizzleAdapter(db, { provider: "pg", schema }),
+  user: {
+    additionalFields: {
+      role: { type: "string", required: false, defaultValue: "user", input: false },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     // Akun dibuat oleh admin / seed, bukan registrasi mandiri.
