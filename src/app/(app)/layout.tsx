@@ -1,49 +1,67 @@
-import Link from "next/link";
+import { cookies } from "next/headers";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
-import { requireSession } from "@/lib/session";
-import { logoutAction } from "../(auth)/actions";
+import { AppShell } from "@/components/app-shell/app-shell";
+import { Skeleton } from "@/components/ui/skeleton";
+import { listNotifications } from "@/lib/db/queries/notifications";
+import { buildNav, roleLabel, SIDEBAR_COOKIE } from "@/lib/navigation";
+import { getViewer } from "@/lib/viewer";
 
-// Layout sementara; sidebar dan lonceng notifikasi menyusul di tahap 3.
-// Bagian yang membaca session ada di balik <Suspense> karena Cache Components aktif.
+// Shell membaca session, jadi dirender di balik <Suspense> (Cache Components aktif).
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex items-center justify-between gap-4 border-b px-6 py-3">
-        <Link href="/dashboard" className="font-semibold text-primary">
-          KPI Plus
-        </Link>
-        <Suspense fallback={<div className="h-8 w-48 animate-pulse rounded-md bg-muted" />}>
-          <UserMenu />
-        </Suspense>
-      </header>
-      <main className="flex-1 p-6">
-        <Suspense fallback={<div className="h-32 max-w-md animate-pulse rounded-xl bg-muted" />}>
-          <SessionGate>{children}</SessionGate>
-        </Suspense>
-      </main>
+    <Suspense fallback={<ShellSkeleton />}>
+      <Shell>{children}</Shell>
+    </Suspense>
+  );
+}
+
+async function Shell({ children }: { children: React.ReactNode }) {
+  const [{ user, roles }, cookieStore] = await Promise.all([getViewer(), cookies()]);
+  const notifications = await listNotifications(user.id);
+
+  return (
+    <AppShell
+      nav={buildNav(roles)}
+      user={{ name: user.name, email: user.email, roleLabel: roleLabel(roles) }}
+      notifications={{
+        unread: notifications.unread,
+        items: notifications.items.map((n) => ({
+          ...n,
+          readAt: n.readAt?.toISOString() ?? null,
+          createdAt: n.createdAt.toISOString(),
+        })),
+      }}
+      initialCollapsed={cookieStore.get(SIDEBAR_COOKIE)?.value === "1"}
+    >
+      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+    </AppShell>
+  );
+}
+
+function PageSkeleton() {
+  return (
+    <div className="grid gap-4">
+      <Skeleton className="h-8 w-56" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-24 rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }
 
-async function SessionGate({ children }: { children: React.ReactNode }) {
-  await requireSession();
-  return children;
-}
-
-async function UserMenu() {
-  const { user } = await requireSession();
+function ShellSkeleton() {
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="hidden text-muted-foreground sm:inline">{user.email}</span>
-      <Button asChild variant="ghost" size="sm">
-        <Link href="/settings/password">Ganti password</Link>
-      </Button>
-      <form action={logoutAction}>
-        <Button type="submit" variant="outline" size="sm">
-          Keluar
-        </Button>
-      </form>
+    <div className="flex min-h-dvh flex-1">
+      <div className="hidden w-64 shrink-0 border-r bg-card md:block" />
+      <div className="flex flex-1 flex-col">
+        <div className="h-14 border-b" />
+        <div className="p-4 md:p-6">
+          <PageSkeleton />
+        </div>
+      </div>
     </div>
   );
 }
