@@ -1,17 +1,15 @@
 "use client";
 
 import { Lock, Pencil, Search, SearchX, Users, Wand2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
+import { PeriodSelect } from "@/components/period-select";
 import { SelectField } from "@/components/select-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { isPeriodLocked, type PeriodStatus } from "@/lib/domain/period";
 import type { RouteRow } from "@/lib/routes/server";
@@ -26,7 +24,6 @@ type Props = {
 };
 
 export function RoutesView({ period, periods, rows, approvers }: Props) {
-  const router = useRouter();
   const locked = isPeriodLocked(period.status);
   const [query, setQuery] = useState("");
   const [onlyMissing, setOnlyMissing] = useState(false);
@@ -46,16 +43,7 @@ export function RoutesView({ period, periods, rows, approvers }: Props) {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="grid w-full gap-2 sm:w-64">
-          <Label htmlFor="period">Periode</Label>
-          <NativeSelect id="period" value={String(period.id)} onChange={(e) => router.push(`/admin/routes?period=${e.target.value}`)}>
-            {periods.map((p) => (
-              <option key={p.value} value={p.value}>
-                {p.label}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
+        <PeriodSelect value={period.id} options={periods} />
         <div className="relative w-full sm:w-64">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input

@@ -15,7 +15,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 3. Layout, navigasi per role, lonceng notifikasi
 - [x] 4. CRUD data master + import/export CSV & Excel
 - [x] 5. Periode, rute approval, delegasi
-- [ ] 6. Generate â†’ preview admin â†’ blast
+- [x] 6. Generate â†’ preview admin â†’ blast
 - [ ] 7. Lembar KPI pegawai: realisasi, item custom, bukti dukung, reset/undo, submit
 - [ ] 8. Approval 1 & 2, reject, riwayat
 - [ ] 9. Mundurkan dan ganti workflow
@@ -186,13 +186,14 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 npm test
 ```
 
-Ada 53 test (Vitest), yang mencakup:
+Ada 69 test (Vitest), yang mencakup:
 
 - rumus skor dan predikat, termasuk batas 120% dan kasus nol;
 - aturan hierarki unit, transisi status periode, dan menu per role;
 - rute approval: hasil isi otomatis dari struktur organisasi identik dengan `approval_routes.csv`, rute manual tidak tertimpa kecuali diminta, dan delegasi yang bertabrakan ditolak;
 - seed: jumlah data, bobot 100 per posisi, password demo, status campuran 2026, riwayat yang konsisten dengan status, dan hasil yang identik saat seed diulang;
-- data master: import ulang file seed, rollback saat ada baris salah, urutan unit induk, sinkronisasi akun pegawai, proteksi hapus, dan export CSV yang aman dari formula injection.
+- data master: import ulang file seed, rollback saat ada baris salah, urutan unit induk, sinkronisasi akun pegawai, proteksi hapus, dan export CSV yang aman dari formula injection;
+- workflow lembar KPI: transisi status yang sah dan yang ditolak (termasuk reject di approval 1 maupun 2), generate yang tidak menimpa lembar yang sudah dikirim, dan blast yang ditolak bila bobot belum 100.
 
 Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 

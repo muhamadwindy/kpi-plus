@@ -12,6 +12,12 @@ export const auth = betterAuth({
       role: { type: "string", required: false, defaultValue: "user", input: false },
     },
   },
+  // Sesi habis setelah 15 menit tanpa aktivitas. Setiap request yang membaca
+  // sesi memperpanjangnya, paling sering sekali per menit agar DB tidak ditulis terus.
+  session: {
+    expiresIn: 60 * 15,
+    updateAge: 60,
+  },
   emailAndPassword: {
     enabled: true,
     // Akun dibuat oleh admin / seed, bukan registrasi mandiri.
