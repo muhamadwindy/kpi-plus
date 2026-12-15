@@ -14,7 +14,7 @@ const STACK = [
   ["Better Auth", "Sesi di database, berakhir setelah 15 menit tanpa aktivitas."],
   ["Tailwind CSS + shadcn/ui", "Warna brand dari satu set CSS variable, diatur lewat menu Profil Perusahaan."],
   ["Recharts + ExcelJS", "Grafik dashboard dan export rekap Excel."],
-  ["Upstash Redis, Vercel Blob, Vercel Cron", "Rate limit, penyimpanan bukti dukung private, dan reset data demo harian."],
+  ["Upstash Redis, Vercel Blob", "Rate limit dan penyimpanan bukti dukung private."],
   ["Vitest", "Unit dan integration test di PostgreSQL in-memory (PGlite) dengan migrasi dan seed yang sama."],
 ];
 

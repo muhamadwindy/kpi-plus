@@ -71,7 +71,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
   - Halaman Tentang Proyek: alur status, teknologi, keputusan desain, dan profil pembuat.
 - **Semangat sukses.** Papan apresiasi (Top 5 pegawai, Top 3 unit), cincin skor dengan pesan sesuai predikat, dan confetti saat lembar disetujui final atau skor ≥ 100.
 - **Profil perusahaan.** Admin mengubah nama, tagline, logo, warna utama dan aksen (langsung dipakai di seluruh tampilan), kontak, dan isi halaman Tentang.
-- **Reset Demo.** Tombol di halaman Profil Perusahaan dan Vercel Cron setiap hari pukul 00.00 WIB mengembalikan semua data ke kondisi awal dalam satu transaksi.
+- **Reset Demo.** Tombol di halaman Profil Perusahaan mengembalikan semua data ke kondisi awal dalam satu transaksi.
 - **URL tetap bersih.** Pilihan periode dan filter disimpan di state browser, tanpa query string maupun cookie.
 - **Sesi login** berakhir setelah 15 menit tanpa aktivitas.
 - **Dark mode** dan tampilan responsif sampai layar HP.

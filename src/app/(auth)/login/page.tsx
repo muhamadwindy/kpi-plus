@@ -38,7 +38,6 @@ export default function LoginPage() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Data demo kembali ke kondisi awal setiap hari.{" "}
           <Link href="/about" className="underline underline-offset-2 hover:text-foreground">
             Tentang proyek ini
           </Link>

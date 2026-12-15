@@ -11,7 +11,8 @@ export const SEED_DIR = path.join(process.cwd(), "seed");
  * Kosongkan semua data lalu jalankan seed ulang dalam satu transaksi: bila gagal, data lama tetap utuh.
  * Semua sesi ikut terhapus, jadi semua pengguna (termasuk yang menekan tombol) harus masuk lagi.
  */
-export async function resetDemo(actorId: string | null, source: "admin" | "cron") {
+export async function resetDemo(actorId: string) {
+  const source = "admin";
   const started = Date.now();
   await db.$transaction(
     async (tx) => {

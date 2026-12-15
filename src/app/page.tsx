@@ -171,7 +171,7 @@ export default function Home() {
             </div>
             <DemoPicker compact />
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
-              <ShieldCheck className="size-3.5" aria-hidden /> Data demo kembali ke kondisi awal setiap hari.
+              <ShieldCheck className="size-3.5" aria-hidden /> Admin bisa mengembalikan data demo ke kondisi awal kapan saja.
             </p>
           </section>
         </section>

@@ -13,7 +13,7 @@ export async function resetDemoAction(): Promise<{ error?: string }> {
   if (!limit.ok) return { error: limitMessage(limit.retryAfter) };
 
   try {
-    await resetDemo(user.id, "admin");
+    await resetDemo(user.id);
   } catch (err) {
     console.error("resetDemoAction", err);
     return { error: "Reset gagal. Data lama tidak berubah." };

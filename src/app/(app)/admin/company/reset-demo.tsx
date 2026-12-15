@@ -14,8 +14,7 @@ export function ResetDemoCard() {
       <CardHeader>
         <CardTitle>Reset data demo</CardTitle>
         <CardDescription>
-          Hapus semua data lalu isi ulang dengan data demo awal. Berjalan otomatis setiap hari pukul 00.00 WIB.
-        </CardDescription>
+          Hapus semua data lalu isi ulang dengan data demo awal.        </CardDescription>
       </CardHeader>
       <CardContent>
         <Button variant="outline" className="text-destructive" onClick={() => setOpen(true)}>
