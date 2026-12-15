@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "@/test/db";
-import { adminDashboard, employeeDashboard } from "./queries";
+import { adminDashboard, appreciationBoard, employeeDashboard } from "./queries";
 
 vi.mock("server-only", () => ({}));
 const { periodWorkbook } = await import("./export");
@@ -48,6 +48,20 @@ describe("dashboard pegawai", () => {
     expect(d.trend[0].score).not.toBeNull();
     expect(d.current?.period).toContain("2026");
     expect(d.current?.items.length).toBeGreaterThan(0);
+  });
+});
+
+describe("papan apresiasi", () => {
+  it("memakai periode terbaru yang punya lembar selesai, urut skor tertinggi", async () => {
+    const board = await appreciationBoard(db);
+    expect(board).not.toBeNull();
+    expect(board!.period).toContain("2026");
+    expect(board!.people.length).toBeLessThanOrEqual(5);
+    expect(board!.units.length).toBeLessThanOrEqual(3);
+    const scores = board!.people.map((p) => p.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+    const units = board!.units.map((u) => u.average);
+    expect(units).toEqual([...units].sort((a, b) => b - a));
   });
 });
 

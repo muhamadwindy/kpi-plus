@@ -10,8 +10,12 @@ import { cn } from "@/lib/utils";
 import { NavLinks } from "./nav-links";
 import { type BellData, NotificationBell } from "./notification-bell";
 import { UserMenu } from "./user-menu";
+import { Tour } from "@/components/tour";
+import type { TourStep } from "@/lib/tour";
 
 type Props = {
+  companyName: string;
+  tour: TourStep[] | null;
   nav: NavGroup[];
   user: { name: string; email: string; roleLabel: string };
   notifications: BellData;
@@ -19,7 +23,7 @@ type Props = {
   children: React.ReactNode;
 };
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({ compact = false, name }: { compact?: boolean; name: string }) {
   return (
     <Link href="/dashboard" className="flex items-center gap-2 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-sm font-bold text-primary-foreground">
@@ -27,13 +31,13 @@ function Brand({ compact = false }: { compact?: boolean }) {
       </span>
       <span className={cn("grid leading-tight", compact && "sr-only")}>
         <span className="font-semibold">KPI Plus</span>
-        <span className="text-xs text-muted-foreground">Bank Sulistiyo</span>
+        <span className="text-xs text-muted-foreground">{name}</span>
       </span>
     </Link>
   );
 }
 
-export function AppShell({ nav, user, notifications, initialCollapsed, children }: Props) {
+export function AppShell({ companyName, tour, nav, user, notifications, initialCollapsed, children }: Props) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -52,7 +56,7 @@ export function AppShell({ nav, user, notifications, initialCollapsed, children 
         )}
       >
         <div className={cn("flex h-14 items-center border-b", collapsed ? "justify-center" : "px-4")}>
-          <Brand compact={collapsed} />
+          <Brand compact={collapsed} name={companyName} />
         </div>
         <div className="flex-1 overflow-y-auto py-4">
           <NavLinks groups={nav} collapsed={collapsed} />
@@ -83,7 +87,7 @@ export function AppShell({ nav, user, notifications, initialCollapsed, children 
             <SheetContent>
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <div className="flex h-14 items-center border-b px-4">
-                <Brand />
+                <Brand name={companyName} />
               </div>
               <div className="flex-1 overflow-y-auto py-4">
                 <NavLinks groups={nav} onNavigate={() => setMobileOpen(false)} />
@@ -91,14 +95,17 @@ export function AppShell({ nav, user, notifications, initialCollapsed, children 
             </SheetContent>
           </Sheet>
           <div className="md:hidden">
-            <Brand compact />
+            <Brand compact name={companyName} />
           </div>
           <div className="ml-auto flex items-center gap-1">
-            <NotificationBell initial={notifications} />
+            <div data-tour="bell">
+              <NotificationBell initial={notifications} />
+            </div>
             <UserMenu {...user} />
           </div>
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
+        {tour && tour.length > 0 && <Tour steps={tour} />}
       </div>
     </div>
   );

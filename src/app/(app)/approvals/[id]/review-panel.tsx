@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PERSPECTIVE_LABEL, POLARITY_LABEL } from "@/lib/master/entities";
 import type { SheetDetail } from "@/lib/sheets/queries";
+import { celebrate } from "@/lib/celebrate";
 import { approveAction, rejectAction } from "../actions";
 
 const fmt = (n: number | null) => (n === null ? "—" : n.toLocaleString("id-ID", { maximumFractionDigits: 2 }));
@@ -164,7 +165,11 @@ export function ReviewPanel({ sheet, canDecide, stage, onBehalfOf }: Props) {
           </div>
         }
         confirmLabel={finalStage ? "Setujui final" : "Setujui"}
-        onConfirm={() => decide(() => approveAction(sheet.id, approveNote))}
+        onConfirm={async () => {
+          const result = await decide(() => approveAction(sheet.id, approveNote));
+          if (!result.error && finalStage) void celebrate();
+          return result;
+        }}
       />
 
       <ConfirmDialog

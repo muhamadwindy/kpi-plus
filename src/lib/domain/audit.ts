@@ -10,6 +10,8 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   generate: "Generate lembar",
   blast: "Blast lembar",
   "kpi-sheets": "Lembar KPI",
+  "company-profile": "Profil perusahaan",
+  "reset-demo": "Reset demo",
 };
 
 export type AuditKind = "create" | "update" | "delete";

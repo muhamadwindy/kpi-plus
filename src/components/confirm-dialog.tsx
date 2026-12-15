@@ -33,9 +33,10 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
         return setError("Permintaan tidak bisa diproses. Tunggu sebentar lalu coba lagi.");
       }
       // Error yang terkait field (mis. dari validasi server) tetap ditampilkan di dialog.
-      const message = result.error ?? Object.values(result.fieldErrors ?? {}).flat()[0];
+      // Action yang diakhiri redirect tidak mengembalikan hasil.
+      const message = result?.error ?? Object.values(result?.fieldErrors ?? {}).flat()[0];
       if (message) return setError(message);
-      if (result.success) toast.success(result.success);
+      if (result?.success) toast.success(result.success);
       onOpenChange(false);
     });
   }

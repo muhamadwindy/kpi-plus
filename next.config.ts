@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   poweredByHeader: false,
+  // CSV seed dibaca saat runtime oleh Reset Demo (tombol admin dan cron).
+  outputFileTracingIncludes: {
+    "/admin/company": ["./seed/**/*.csv"],
+    "/api/cron/reset-demo": ["./seed/**/*.csv"],
+  },
   cacheComponents: true,
   experimental: {
     // Bukti dukung maksimal 4 MB (import data master 1 MB); sisakan ruang untuk overhead multipart.

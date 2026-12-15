@@ -2,6 +2,7 @@ import { ArrowLeft, CircleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CelebrateOnMount } from "@/components/celebrate-on-mount";
 import { GradeBadge } from "@/components/grade-badge";
 import { SheetTimeline } from "@/components/sheet-timeline";
 import { StatusBadge } from "@/components/status-badge";
@@ -30,6 +31,7 @@ export default async function SheetPage({ params }: PageProps<"/sheets/[id]">) {
 
   return (
     <div className="grid gap-6">
+      {sheet.status === "DONE" && (sheet.score ?? 0) >= 100 && <CelebrateOnMount id={`sheet-${sheet.id}`} />}
       <div>
         <Link href="/sheets" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden /> Lembar KPI saya

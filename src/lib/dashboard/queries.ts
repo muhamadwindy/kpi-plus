@@ -66,6 +66,40 @@ export async function adminDashboard(db: Db, periodId: number, now = new Date())
 }
 export type AdminDashboard = Awaited<ReturnType<typeof adminDashboard>>;
 
+/**
+ * Papan apresiasi: Top 5 pegawai dan Top 3 unit dari periode terakhir yang sudah punya lembar selesai.
+ * Seri skor diurutkan berdasarkan nama supaya urutannya stabil.
+ */
+export async function appreciationBoard(db: Db) {
+  const period = await db.period.findFirst({
+    where: { sheets: { some: { status: "DONE" } } },
+    orderBy: { year: "desc" },
+    select: { id: true, name: true },
+  });
+  if (!period) return null;
+
+  const done = await db.kpiSheet.findMany({
+    where: { periodId: period.id, status: "DONE", score: { not: null } },
+    select: {
+      id: true,
+      score: true,
+      employee: { select: { name: true } },
+      position: { select: { name: true, orgUnit: { select: { name: true } } } },
+    },
+  });
+  const rows = done.map((s) => ({
+    id: s.id,
+    name: s.employee.name,
+    position: s.position.name,
+    unit: s.position.orgUnit.name,
+    score: num(s.score)!,
+  }));
+  const people = [...rows].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, 5);
+  const units = averageBy(rows, (r) => r.unit, (r) => r.score).slice(0, 3);
+  return { period: period.name, people, units, total: rows.length };
+}
+export type AppreciationBoard = NonNullable<Awaited<ReturnType<typeof appreciationBoard>>>;
+
 /** Lembar pegawai di semua periode (untuk tren) dan rincian item lembar terbaru. */
 export async function employeeDashboard(db: Db, employeeId: number) {
   const sheets = await db.kpiSheet.findMany({

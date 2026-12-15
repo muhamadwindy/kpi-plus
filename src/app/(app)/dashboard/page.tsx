@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarRange, FileText } from "lucide-react";
+import { ArrowRight, CalendarRange, FileText, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { HorizontalBars, TrendLine } from "@/components/charts";
@@ -11,7 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/lib/db";
 import { defaultPeriod, listPeriods } from "@/lib/db/queries/periods";
-import { adminDashboard, employeeDashboard } from "@/lib/dashboard/queries";
+import { adminDashboard, appreciationBoard, employeeDashboard } from "@/lib/dashboard/queries";
+import { ScoreRing } from "@/components/score-ring";
+import { CelebrateOnMount } from "@/components/celebrate-on-mount";
 import { STATUS_LABEL } from "@/lib/domain/workflow";
 import { formatRelative } from "@/lib/format";
 import { PERSPECTIVE_LABEL } from "@/lib/master/entities";
@@ -91,10 +93,10 @@ async function EmployeeSection({ employeeId }: { employeeId: number }) {
           <CardDescription>Skor sementara dihitung dari realisasi yang sudah diisi</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-4xl font-semibold tabular-nums">{current.score === null ? "—" : current.score.toFixed(2)}</span>
-            {current.score !== null && <GradeBadge score={current.score} />}
+          {current.status === "DONE" && (current.score ?? 0) >= 100 && <CelebrateOnMount id={`sheet-${current.id}`} />}
+          <div data-tour="score" className="grid gap-3">
             <StatusBadge status={current.status} />
+            <ScoreRing score={current.score} />
           </div>
           <Button asChild variant="outline" size="sm" className="w-fit">
             <Link href={`/sheets/${current.id}`}>
@@ -137,6 +139,62 @@ async function EmployeeSection({ employeeId }: { employeeId: number }) {
   );
 }
 
+async function AppreciationSection() {
+  const board = await appreciationBoard(db);
+  if (!board) return null;
+  return (
+    <Card data-tour="board" className="overflow-hidden">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Trophy className="size-5 text-highlight" aria-hidden /> Papan apresiasi {board.period}
+        </CardTitle>
+        <CardDescription>Skor tertinggi dari {board.total} lembar yang sudah selesai</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section aria-label="Top 5 pegawai">
+          <h3 className="mb-2 text-sm font-medium text-muted-foreground">Top 5 pegawai</h3>
+          <ol className="grid gap-1.5">
+            {board.people.map((p, i) => (
+              <li key={p.id} className="flex items-center gap-3 rounded-lg px-2 py-1.5 odd:bg-muted/40">
+                <span
+                  className={
+                    i === 0
+                      ? "grid size-7 shrink-0 place-items-center rounded-full bg-highlight text-sm font-semibold text-black"
+                      : "grid size-7 shrink-0 place-items-center rounded-full border text-sm font-medium text-muted-foreground"
+                  }
+                >
+                  {i + 1}
+                </span>
+                <span className="grid min-w-0 flex-1">
+                  <span className="truncate font-medium">{p.name}</span>
+                  <span className="truncate text-xs text-muted-foreground">{p.position}</span>
+                </span>
+                <GradeBadge score={p.score} showScore />
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section aria-label="Top 3 unit">
+          <h3 className="mb-2 text-sm font-medium text-muted-foreground">Top 3 unit (rata-rata skor)</h3>
+          <ol className="grid gap-2">
+            {board.units.map((u, i) => (
+              <li key={u.name} className="grid gap-1 rounded-lg border p-3">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">
+                    {i + 1}. {u.name}
+                  </span>
+                  <span className="font-semibold tabular-nums">{u.average.toFixed(2)}</span>
+                </span>
+                <span className="text-xs text-muted-foreground">{u.count} pegawai</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default async function DashboardPage() {
   const { user, employee, roles } = await getViewer();
   const sections = [
@@ -149,6 +207,7 @@ export default async function DashboardPage() {
     <>
       <PageHeader title={`Halo, ${user.name.split(" ")[0]}`} description="Ringkasan kinerja periode berjalan." />
       <div className="grid gap-10">
+        <AppreciationSection />
         {sections.map((s) => (
           <section key={s.title} className="grid gap-4">
             {sections.length > 1 && <h2 className="text-lg font-semibold">{s.title}</h2>}

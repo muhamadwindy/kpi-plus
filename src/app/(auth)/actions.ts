@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
-import { DEMO_LOCKED_MESSAGE, isDemoAccount } from "@/lib/demo";
+import { DEMO_PASSWORD } from "@/lib/db/seed/master";
+import { DEMO_ACCOUNTS, DEMO_LOCKED_MESSAGE, type DemoKey, isDemoAccount } from "@/lib/demo";
 import { limitMessage, rateLimit } from "@/lib/rate-limit";
 import { requireSession } from "@/lib/session";
 import { changePasswordSchema, forgotPasswordSchema, loginSchema, resetPasswordSchema, type FormState } from "@/lib/validation/auth";
@@ -28,6 +29,22 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
     if (err instanceof APIError) return { error: "Email atau password salah." };
     console.error("loginAction", err);
     return { error: "Terjadi kesalahan. Coba lagi beberapa saat." };
+  }
+  redirect("/dashboard");
+}
+
+/** Masuk sekali klik ke akun demo. Password tidak pernah dikirim ke browser. */
+export async function demoLoginAction(key: DemoKey): Promise<FormState> {
+  const account = DEMO_ACCOUNTS.find((a) => a.key === key);
+  if (!account) return { error: "Akun demo tidak dikenal." };
+  const limit = await rateLimit("login", `${await clientIp()}|demo`);
+  if (!limit.ok) return { error: limitMessage(limit.retryAfter) };
+
+  try {
+    await auth.api.signInEmail({ body: { email: account.email, password: DEMO_PASSWORD }, headers: await headers() });
+  } catch (err) {
+    console.error("demoLoginAction", err);
+    return { error: "Akun demo sedang tidak bisa dipakai. Coba lagi beberapa saat." };
   }
   redirect("/dashboard");
 }

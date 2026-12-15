@@ -2,7 +2,7 @@
 
 Aplikasi manajemen KPI pegawai berbasis **Balanced Scorecard**, dibuat untuk studi kasus bank fiktif **Bank Sulistiyo**. Satu siklus penilaian ditangani dari awal sampai akhir: admin menyiapkan data dan membagikan lembar KPI, pegawai mengisi realisasi, atasan menyetujui atau mengembalikan, dan skor dihitung otomatis.
 
-> **Status: sedang dibangun (tahap 5 dari 13).** Fondasi, data master, periode, dan rute approval sudah jalan. Alur penilaian, dashboard, dan live demo menyusul. Lihat [Progres](#progres).
+> **Status: tahap 12 dari 13 selesai.** Semua fitur sudah jalan. Yang tersisa test E2E dan deploy (live demo). Lihat [Progres](#progres).
 
 ## Masalah yang dipecahkan
 
@@ -21,7 +21,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 9. Mundurkan dan ganti workflow
 - [x] 10. Dashboard + export
 - [x] 11. Audit log, lupa password, rate limiting, header keamanan, proteksi akun demo
-- [ ] 12. Desain halaman login, landing page, login demo sekali klik, tur, papan apresiasi, profil perusahaan, Reset Demo harian
+- [x] 12. Desain halaman login, landing page, login demo sekali klik, tur, papan apresiasi, profil perusahaan, Reset Demo harian
 - [ ] 13. Test E2E, deploy Vercel
 
 ## Fitur
@@ -62,17 +62,21 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
   - Rate limit (Upstash Redis): login 5 kali per 15 menit per IP + email, lupa password 3 kali per jam per email, dan server action 60 kali per menit per sesi. Saat lokal tanpa Upstash dipakai penghitung di memori.
   - Header keamanan: CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan HSTS.
   - Password dan email akun demo tidak bisa diubah, baik lewat halaman maupun langsung ke API auth.
+- **Untuk pengunjung.**
+  - Landing page dengan masalah yang dipecahkan, fitur utama, dan tombol **Coba sebagai Admin / Atasan / Pegawai** yang langsung masuk tanpa mengetik password.
+  - Halaman masuk dua kolom: akun demo dan form email di kiri, penjelasan Balanced Scorecard dan SMART di kanan.
+  - Tur singkat (4–5 langkah per peran) saat pertama masuk, bisa dilewati, statusnya disimpan per user.
+  - Halaman Tentang Proyek: alur status, teknologi, keputusan desain, dan profil pembuat.
+- **Semangat sukses.** Papan apresiasi (Top 5 pegawai, Top 3 unit), cincin skor dengan pesan sesuai predikat, dan confetti saat lembar disetujui final atau skor ≥ 100.
+- **Profil perusahaan.** Admin mengubah nama, tagline, logo, warna utama dan aksen (langsung dipakai di seluruh tampilan), kontak, dan isi halaman Tentang.
+- **Reset Demo.** Tombol di halaman Profil Perusahaan dan Vercel Cron setiap hari pukul 00.00 WIB mengembalikan semua data ke kondisi awal dalam satu transaksi.
 - **URL tetap bersih.** Pilihan periode dan filter disimpan di state browser, tanpa query string maupun cookie.
 - **Sesi login** berakhir setelah 15 menit tanpa aktivitas.
 - **Dark mode** dan tampilan responsif sampai layar HP.
 
-**Direncanakan**
-
-- Akun demo yang bisa login sekali klik, dengan data yang direset tiap hari.
-
 ## Akun demo
 
-Semua akun memakai password `Demo123!`. Live demo belum tersedia; akun ini bisa dipakai setelah menjalankan seed secara lokal.
+Di landing page dan halaman masuk, cukup klik peran yang ingin dicoba. Untuk masuk manual, semua akun memakai password `Demo123!`. Live demo belum tersedia; akun ini bisa dipakai setelah menjalankan seed secara lokal.
 
 | Email | Peran |
 |---|---|
@@ -212,7 +216,7 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 npm test
 ```
 
-Ada 117 test (Vitest), yang mencakup:
+Ada 120 test (Vitest), yang mencakup:
 
 - rumus skor dan predikat, termasuk batas 120% dan kasus nol;
 - aturan hierarki unit, transisi status periode, dan menu per role;
@@ -225,7 +229,8 @@ Ada 117 test (Vitest), yang mencakup:
 - persetujuan: hanya atasan pada tahap berjalan (atau penggantinya lewat delegasi) yang bisa memutuskan, approve atasan 1 meneruskan ke atasan 2, approve atasan 2 menyelesaikan lembar, dan reject di atasan 2 dengan catatan per item lalu submit ulang kembali ke atasan 1;
 - tindakan admin: mundurkan satu tahap dengan riwayat dan notifikasi, ganti atasan yang menolak atasan nonaktif, self-approval, atasan 2 kosong saat lembar di approval 2, dan permintaan tanpa perubahan;
 - dashboard dan export: rata-rata per kelompok, distribusi predikat, capaian perspektif yang dibatasi 120%, deteksi lembar tertahan, tren skor pegawai, dan isi file Excel yang cocok dengan jumlah lembar dan indikator;
-- keamanan dan audit: rate limit menolak percobaan ke-6 lalu membuka lagi setelah jendela waktu lewat, kunci berbeda dihitung terpisah, diff audit hanya menampilkan field yang berubah, dan aksi mundurkan tercatat di audit log.
+- keamanan dan audit: rate limit menolak percobaan ke-6 lalu membuka lagi setelah jendela waktu lewat, kunci berbeda dihitung terpisah, diff audit hanya menampilkan field yang berubah, dan aksi mundurkan tercatat di audit log;
+- papan apresiasi memakai periode terbaru yang punya lembar selesai dengan urutan skor yang benar, dan tur tiap peran hanya menunjuk menu yang dimiliki peran itu.
 
 Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
 

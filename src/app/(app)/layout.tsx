@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getCompany } from "@/lib/company";
+import { db } from "@/lib/db";
 import { listNotifications } from "@/lib/db/queries/notifications";
+import { tourSteps } from "@/lib/tour";
 import { buildNav, roleLabel, SIDEBAR_COOKIE } from "@/lib/navigation";
 import { getViewer } from "@/lib/viewer";
 
@@ -16,11 +19,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 async function Shell({ children }: { children: React.ReactNode }) {
-  const [{ user, roles }, cookieStore] = await Promise.all([getViewer(), cookies()]);
-  const notifications = await listNotifications(user.id);
+  const [{ user, roles }, cookieStore, company] = await Promise.all([getViewer(), cookies(), getCompany()]);
+  const [notifications, prefs] = await Promise.all([
+    listNotifications(user.id),
+    db.userPrefs.findUnique({ where: { userId: user.id }, select: { tourCompleted: true } }),
+  ]);
 
   return (
     <AppShell
+      companyName={company.name}
+      tour={prefs?.tourCompleted ? null : tourSteps(roles)}
       nav={buildNav(roles)}
       user={{ name: user.name, email: user.email, roleLabel: roleLabel(roles) }}
       notifications={{
