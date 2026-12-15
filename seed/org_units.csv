@@ -1,0 +1,14 @@
+code,name,level,parent_code
+DIR-BIS,Direktorat Bisnis,DIREKTORAT,
+DIR-OPS,Direktorat Operasional,DIREKTORAT,
+DIV-KRD,Divisi Kredit,DIVISI,DIR-BIS
+DIV-DPK,Divisi Dana & Jasa,DIVISI,DIR-BIS
+DIV-TI,Divisi Teknologi Informasi,DIVISI,DIR-OPS
+DIV-SDM,Divisi Sumber Daya Manusia,DIVISI,DIR-OPS
+BAG-KRT,Bagian Kredit Ritel,BAGIAN,DIV-KRD
+BAG-KKM,Bagian Kredit Komersial,BAGIAN,DIV-KRD
+BAG-PDN,Bagian Pendanaan,BAGIAN,DIV-DPK
+BAG-LYN,Bagian Layanan Nasabah,BAGIAN,DIV-DPK
+BAG-APL,Bagian Aplikasi,BAGIAN,DIV-TI
+BAG-INF,Bagian Infrastruktur,BAGIAN,DIV-TI
+BAG-RKT,Bagian Rekrutmen & Pengembangan,BAGIAN,DIV-SDM

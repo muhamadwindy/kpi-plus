@@ -1,0 +1,30 @@
+nip,name,email,position_code,join_date,is_active
+BS0001,Hendra Wijaya,hendra.wijaya@banksulistiyo.id,P-DIRBIS,2016-02-01,true
+BS0002,Sri Rahayu,sri.rahayu@banksulistiyo.id,P-DIROPS,2017-03-01,true
+BS0003,Rina Kartika,rina.kartika@banksulistiyo.id,P-KADIV-KRD,2018-04-01,true
+BS0004,Agus Pratama,agus.pratama@banksulistiyo.id,P-KADIV-DPK,2019-05-01,true
+BS0005,Maya Anggraini,maya.anggraini@banksulistiyo.id,P-KADIV-TI,2020-06-01,true
+BS0006,Fajar Nugroho,fajar.nugroho@banksulistiyo.id,P-KADIV-SDM,2021-07-01,true
+BS0007,Budi Santoso,budi.santoso@banksulistiyo.id,P-KABAG-KRT,2022-08-01,true
+BS0008,Dewi Lestari,dewi.lestari@banksulistiyo.id,P-STAF-KRT,2023-09-01,true
+BS0009,Yoga Saputra,yoga.saputra@banksulistiyo.id,P-KABAG-KKM,2024-10-01,true
+BS0010,Indah Permata,indah.permata@banksulistiyo.id,P-KABAG-PDN,2015-11-01,true
+BS0011,Rudi Hartono,rudi.hartono@banksulistiyo.id,P-KABAG-LYN,2016-12-01,true
+BS0012,Nadia Putri,nadia.putri@banksulistiyo.id,P-KABAG-APL,2017-01-01,true
+BS0013,Taufik Hidayat,taufik.hidayat@banksulistiyo.id,P-KABAG-INF,2018-02-01,true
+BS0014,Ayu Wulandari,ayu.wulandari@banksulistiyo.id,P-KABAG-RKT,2019-03-01,true
+BS0015,Bayu Firmansyah,bayu.firmansyah@banksulistiyo.id,P-STAF-KKM,2020-04-01,true
+BS0016,Citra Maharani,citra.maharani@banksulistiyo.id,P-STAF-PDN,2021-05-01,true
+BS0017,Dimas Prasetyo,dimas.prasetyo@banksulistiyo.id,P-STAF-LYN,2022-06-01,true
+BS0018,Eka Safitri,eka.safitri@banksulistiyo.id,P-STAF-APL,2023-07-01,true
+BS0019,Galih Ramadhan,galih.ramadhan@banksulistiyo.id,P-STAF-INF,2024-08-01,true
+BS0020,Hana Salsabila,hana.salsabila@banksulistiyo.id,P-STAF-RKT,2015-09-01,true
+BS0021,Irfan Maulana,irfan.maulana@banksulistiyo.id,P-STAF-KRT,2016-10-01,true
+BS0022,Joko Susilo,joko.susilo@banksulistiyo.id,P-STAF-KKM,2017-11-01,true
+BS0023,Kartika Sari,kartika.sari@banksulistiyo.id,P-STAF-PDN,2018-12-01,true
+BS0024,Lukman Hakim,lukman.hakim@banksulistiyo.id,P-STAF-LYN,2019-01-01,true
+BS0025,Mega Puspita,mega.puspita@banksulistiyo.id,P-STAF-APL,2020-02-01,true
+BS0026,Nanda Pratiwi,nanda.pratiwi@banksulistiyo.id,P-STAF-INF,2021-03-01,true
+BS0027,Oki Setiawan,oki.setiawan@banksulistiyo.id,P-STAF-RKT,2022-04-01,true
+BS0028,Putri Ramadhani,putri.ramadhani@banksulistiyo.id,P-STAF-KRT,2023-05-01,true
+BS9999,Administrator,admin@banksulistiyo.id,,2019-01-01,true

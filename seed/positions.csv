@@ -1,0 +1,21 @@
+code,name,org_unit_code,grade
+P-DIRBIS,Direktur Bisnis,DIR-BIS,DIREKTUR
+P-DIROPS,Direktur Operasional,DIR-OPS,DIREKTUR
+P-KADIV-KRD,Kepala Divisi Kredit,DIV-KRD,KADIV
+P-KADIV-DPK,Kepala Divisi Dana & Jasa,DIV-DPK,KADIV
+P-KADIV-TI,Kepala Divisi Teknologi Informasi,DIV-TI,KADIV
+P-KADIV-SDM,Kepala Divisi Sumber Daya Manusia,DIV-SDM,KADIV
+P-KABAG-KRT,Kepala Bagian Kredit Ritel,BAG-KRT,KABAG
+P-STAF-KRT,Staf Kredit Ritel,BAG-KRT,STAF
+P-KABAG-KKM,Kepala Bagian Kredit Komersial,BAG-KKM,KABAG
+P-STAF-KKM,Staf Kredit Komersial,BAG-KKM,STAF
+P-KABAG-PDN,Kepala Bagian Pendanaan,BAG-PDN,KABAG
+P-STAF-PDN,Staf Pendanaan,BAG-PDN,STAF
+P-KABAG-LYN,Kepala Bagian Layanan Nasabah,BAG-LYN,KABAG
+P-STAF-LYN,Staf Layanan Nasabah,BAG-LYN,STAF
+P-KABAG-APL,Kepala Bagian Aplikasi,BAG-APL,KABAG
+P-STAF-APL,Staf Aplikasi,BAG-APL,STAF
+P-KABAG-INF,Kepala Bagian Infrastruktur,BAG-INF,KABAG
+P-STAF-INF,Staf Infrastruktur,BAG-INF,STAF
+P-KABAG-RKT,Kepala Bagian Rekrutmen & Pengembangan,BAG-RKT,KABAG
+P-STAF-RKT,Staf Rekrutmen & Pengembangan,BAG-RKT,STAF

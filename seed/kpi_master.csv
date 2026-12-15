@@ -1,0 +1,20 @@
+code,name,perspective,unit,polarity
+FIN-01,Pertumbuhan laba bersih unit,FINANSIAL,%,HIGHER_BETTER
+FIN-02,Realisasi penyaluran kredit,FINANSIAL,Rp juta,HIGHER_BETTER
+FIN-03,Rasio kredit bermasalah (NPL),FINANSIAL,%,LOWER_BETTER
+FIN-04,Penghimpunan dana pihak ketiga,FINANSIAL,Rp juta,HIGHER_BETTER
+FIN-05,Rasio biaya operasional unit,FINANSIAL,%,LOWER_BETTER
+NSB-01,Indeks kepuasan nasabah,NASABAH,skor,HIGHER_BETTER
+NSB-02,Jumlah nasabah baru,NASABAH,orang,HIGHER_BETTER
+NSB-03,Waktu penyelesaian keluhan,NASABAH,hari,LOWER_BETTER
+NSB-04,Tingkat retensi nasabah,NASABAH,%,HIGHER_BETTER
+PRS-01,Ketepatan waktu proses pengajuan kredit,PROSES,%,HIGHER_BETTER
+PRS-02,Ketersediaan sistem inti (uptime),PROSES,%,HIGHER_BETTER
+PRS-03,Jumlah temuan audit,PROSES,temuan,LOWER_BETTER
+PRS-04,Penyelesaian proyek TI tepat waktu,PROSES,%,HIGHER_BETTER
+PRS-05,Waktu pemenuhan kebutuhan pegawai,PROSES,hari,LOWER_BETTER
+PRS-06,Kepatuhan SLA layanan,PROSES,%,HIGHER_BETTER
+PBL-01,Jam pelatihan per pegawai,PEMBELAJARAN,jam,HIGHER_BETTER
+PBL-02,Indeks keterlibatan pegawai,PEMBELAJARAN,skor,HIGHER_BETTER
+PBL-03,Jumlah inovasi/perbaikan proses,PEMBELAJARAN,inisiatif,HIGHER_BETTER
+PBL-04,Tingkat turnover pegawai unit,PEMBELAJARAN,%,LOWER_BETTER
