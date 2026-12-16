@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell/app-shell";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { getCompany } from "@/lib/company";
 import { db } from "@/lib/db";
 import { listNotifications } from "@/lib/db/queries/notifications";
@@ -28,6 +28,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <AppShell
       companyName={company.name}
+      credit={company.ownerName ? { name: company.ownerName, url: company.githubUrl ?? company.portfolioUrl } : null}
       tour={prefs?.tourCompleted ? null : tourSteps(roles)}
       nav={buildNav(roles)}
       user={{ name: user.name, email: user.email, roleLabel: roleLabel(roles) }}
@@ -43,20 +44,6 @@ async function Shell({ children }: { children: React.ReactNode }) {
     >
       <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
     </AppShell>
-  );
-}
-
-function PageSkeleton() {
-  return (
-    <div className="grid gap-4">
-      <Skeleton className="h-8 w-56" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <Skeleton key={i} className="h-24 rounded-xl" />
-        ))}
-      </div>
-      <Skeleton className="h-64 rounded-xl" />
-    </div>
   );
 }
 

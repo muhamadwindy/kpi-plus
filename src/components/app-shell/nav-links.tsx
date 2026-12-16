@@ -10,11 +10,12 @@ import {
   Handshake,
   LayoutDashboard,
   ListChecks,
+  Loader2,
   type LucideIcon,
   ScrollText,
   Send,
 } from "lucide-react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { isActivePath, type NavGroup, type NavIcon } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,20 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   audit: ScrollText,
   company: Building2,
 };
+
+/** Ikon menu berubah jadi spinner, plus garis progres di atas layar, selama halaman tujuan dimuat. */
+function LinkIcon({ icon: Icon }: { icon: LucideIcon }) {
+  const { pending } = useLinkStatus();
+  if (!pending) return <Icon className="size-4 shrink-0" aria-hidden />;
+  return (
+    <>
+      <Loader2 className="size-4 shrink-0 animate-spin" aria-label="Memuat" />
+      <span aria-hidden className="fixed inset-x-0 top-0 z-[70] h-0.5 overflow-hidden bg-primary/20">
+        <span className="block h-full w-1/3 animate-[nav-progress_1s_ease-in-out_infinite] bg-primary" />
+      </span>
+    </>
+  );
+}
 
 type Props = { groups: NavGroup[]; collapsed?: boolean; onNavigate?: () => void };
 
@@ -68,7 +83,7 @@ export function NavLinks({ groups, collapsed = false, onNavigate }: Props) {
                   collapsed && "justify-center px-0",
                 )}
               >
-                <Icon className="size-4 shrink-0" aria-hidden />
+                <LinkIcon icon={Icon} />
                 <span className={cn("truncate", collapsed && "sr-only")}>{item.label}</span>
               </Link>
             );

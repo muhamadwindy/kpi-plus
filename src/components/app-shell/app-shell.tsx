@@ -9,12 +9,14 @@ import { type NavGroup, SIDEBAR_COOKIE } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { NavLinks } from "./nav-links";
 import { type BellData, NotificationBell } from "./notification-bell";
+import { HeaderGreeting } from "./header-greeting";
 import { UserMenu } from "./user-menu";
 import { Tour } from "@/components/tour";
 import type { TourStep } from "@/lib/tour";
 
 type Props = {
   companyName: string;
+  credit: { name: string; url: string | null } | null;
   tour: TourStep[] | null;
   nav: NavGroup[];
   user: { name: string; email: string; roleLabel: string };
@@ -37,7 +39,22 @@ function Brand({ compact = false, name }: { compact?: boolean; name: string }) {
   );
 }
 
-export function AppShell({ companyName, tour, nav, user, notifications, initialCollapsed, children }: Props) {
+function Credit({ name, url }: { name: string; url: string | null }) {
+  return (
+    <p className="border-t px-4 py-3 text-xs text-muted-foreground">
+      Dibuat oleh{" "}
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline-offset-2 hover:underline">
+          {name}
+        </a>
+      ) : (
+        <span className="font-medium text-foreground">{name}</span>
+      )}
+    </p>
+  );
+}
+
+export function AppShell({ companyName, credit, tour, nav, user, notifications, initialCollapsed, children }: Props) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -61,6 +78,7 @@ export function AppShell({ companyName, tour, nav, user, notifications, initialC
         <div className="flex-1 overflow-y-auto py-4">
           <NavLinks groups={nav} collapsed={collapsed} />
         </div>
+        {credit && !collapsed && <Credit {...credit} />}
         <div className={cn("border-t p-3", collapsed && "flex justify-center")}>
           <Button
             variant="ghost"
@@ -92,11 +110,13 @@ export function AppShell({ companyName, tour, nav, user, notifications, initialC
               <div className="flex-1 overflow-y-auto py-4">
                 <NavLinks groups={nav} onNavigate={() => setMobileOpen(false)} />
               </div>
+              {credit && <Credit {...credit} />}
             </SheetContent>
           </Sheet>
           <div className="md:hidden">
             <Brand compact name={companyName} />
           </div>
+          <HeaderGreeting name={user.name} />
           <div className="ml-auto flex items-center gap-1">
             <div data-tour="bell">
               <NotificationBell initial={notifications} />
