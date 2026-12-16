@@ -24,7 +24,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 10. Dashboard + export
 - [x] 11. Audit log, lupa password, rate limiting, header keamanan, proteksi akun demo
 - [x] 12. Desain halaman login, landing page, pilihan akun demo yang mengisi email, tur, papan apresiasi, profil perusahaan, Reset Demo harian
-- [ ] 13. Test E2E, deploy Vercel
+- [x] 13. Test E2E, deploy Vercel
 
 ## Fitur
 
@@ -78,7 +78,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 
 ## Akun demo
 
-Di landing page dan halaman masuk, cukup klik peran yang ingin dicoba. Untuk masuk manual, semua akun memakai password `Demo123!`, di [live demo](https://kpi-plus.vercel.app/login) maupun setelah menjalankan seed secara lokal.
+Di landing page dan halaman masuk, klik peran yang ingin dicoba untuk mengisi email, lalu ketik password akun demo. Password tidak ditampilkan di aplikasi; semua akun demo memakai nilai env `DEMO_PASSWORD`, baik di [live demo](https://kpi-plus.vercel.app/login) maupun setelah menjalankan seed secara lokal.
 
 | Email | Peran |
 |---|---|
