@@ -74,6 +74,21 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export function brandCss(company: Pick<Company, "primaryColor" | "accentColor">) {
   const primary = HEX.test(company.primaryColor) ? company.primaryColor : DEFAULT_COMPANY.primaryColor;
   const accent = HEX.test(company.accentColor) ? company.accentColor : DEFAULT_COMPANY.accentColor;
+  // Teks di atas warna brand: putih atau gelap, mana yang kontrasnya lebih tinggi (WCAG).
+  const foreground = contrast(primary, "#ffffff") >= contrast(primary, "#111827") ? "oklch(0.99 0 0)" : "oklch(0.17 0.015 200)";
   // Mode gelap: warna utama dicerahkan agar tetap kontras di latar gelap.
-  return `:root{--brand:${primary};--brand-accent:${accent}}.dark{--brand:oklch(from ${primary} max(l, 0.7) c h)}`;
+  return `:root{--brand:${primary};--brand-accent:${accent}}html:not(.dark){--primary-foreground:${foreground}}.dark{--brand:oklch(from ${primary} max(l, 0.7) c h)}`;
+}
+
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
 }
