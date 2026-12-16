@@ -1,10 +1,13 @@
-import { Check } from "lucide-react";
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DemoPicker } from "@/components/demo-picker";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
 import { getCompany } from "@/lib/company";
+import { ACHIEVEMENT_CAP, GRADES } from "@/lib/domain/scoring";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "KPI Plus · Penilaian kinerja pegawai tanpa spreadsheet",
@@ -13,99 +16,46 @@ export const metadata: Metadata = {
 
 const PAINS = [
   "Puluhan file Excel dikirim bolak-balik lewat email setiap periode.",
-  "Rumus bobot dan capaian mudah tertimpa, skor akhir sulit dipercaya.",
+  "Rumus bobot dan capaian tertimpa, skor akhir sulit dipercaya.",
   "Tidak jelas lembar siapa yang masih tertahan di atasan.",
 ];
 
-/** Bingkai contoh tampilan. Angkanya contoh, jadi labelnya selalu terlihat. */
-function Mock({ children, label }: { children: React.ReactNode; label: string }) {
+const JOURNEY = [
+  { role: "Admin", does: "Menyiapkan periode, rute approval, dan data master, lalu generate dan mengirim lembar ke semua pegawai." },
+  { role: "Pegawai", does: "Mengisi realisasi dan bukti dukung, mengatur bobot (total tepat 100), lalu submit." },
+  { role: "Atasan 1", does: "Memeriksa tiap indikator, memberi catatan, lalu menyetujui atau mengembalikan." },
+  { role: "Atasan 2", does: "Persetujuan akhir. Setelah disetujui, lembar selesai dan skornya masuk dashboard." },
+];
+
+const STACK = [
+  ["Next.js 16", "App Router, Server Actions, Cache Components"],
+  ["PostgreSQL + Prisma 7", "Neon, migrasi SQL yang di-commit"],
+  ["Better Auth", "Login email, reset password, rate limit"],
+  ["Tailwind CSS 4", "Tema terang dan gelap, warna brand dari profil perusahaan"],
+  ["Recharts + ExcelJS", "Grafik dashboard dan export rekap"],
+  ["Vitest + Playwright", "Test unit dengan PGlite, test E2E per peran"],
+];
+
+/**
+ * Motif halaman: coretan stabilo, seperti atasan menandai lembar penilaian.
+ * Warnanya hanya di bawah baris teks, jadi kontras huruf tetap terhadap latar.
+ */
+function Mark({ children }: { children: React.ReactNode }) {
   return (
-    <figure className="overflow-hidden rounded-xl border bg-card">
-      <figcaption className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground">
-        <span>{label}</span>
-        <span>data contoh</span>
-      </figcaption>
-      <div className="p-4" aria-hidden>
-        {children}
-      </div>
-    </figure>
+    <span className="bg-[linear-gradient(transparent_68%,color-mix(in_oklch,var(--highlight)_75%,transparent)_68%)] box-decoration-clone px-1">
+      {children}
+    </span>
   );
 }
 
-function SheetMock() {
-  const rows = [
-    ["Pertumbuhan kredit", "30", "112%"],
-    ["Kepuasan nasabah", "25", "98%"],
-    ["Waktu proses kredit", "25", "105%"],
-    ["Jam pelatihan", "20", "120%"],
-  ];
+/** Screenshot asli aplikasi; versi gelap dipakai saat tema gelap. */
+function Screen({ name, alt, className, priority }: { name: string; alt: string; className?: string; priority?: boolean }) {
+  const common = { width: 1920, height: 1200, priority, sizes: "(min-width: 1024px) 60vw, 100vw" };
   return (
-    <Mock label="Lembar KPI">
-      <div className="grid gap-2 text-sm">
-        {rows.map(([name, w, a]) => (
-          <div key={name} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 rounded-md border px-3 py-2">
-            <span className="truncate">{name}</span>
-            <span className="text-xs text-muted-foreground tabular-nums">bobot {w}</span>
-            <span className="w-12 text-right font-medium tabular-nums">{a}</span>
-          </div>
-        ))}
-        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2 rounded-md bg-primary/10 px-3 py-2.5">
-          <span className="text-muted-foreground">Total bobot 100</span>
-          <span className="font-semibold tabular-nums">
-            108,35 <span className="font-normal text-muted-foreground">· Sangat Baik</span>
-          </span>
-        </div>
-      </div>
-    </Mock>
-  );
-}
-
-function FlowMock() {
-  const steps = ["Self assessment", "Atasan 1", "Atasan 2", "Selesai"];
-  return (
-    <Mock label="Alur persetujuan">
-      <ol className="grid gap-3 text-sm">
-        {steps.map((s, i) => (
-          <li key={s} className="flex items-center gap-3">
-            <span
-              className={
-                i < 2
-                  ? "grid size-7 place-items-center rounded-full bg-primary text-primary-foreground"
-                  : "grid size-7 place-items-center rounded-full border text-muted-foreground tabular-nums"
-              }
-            >
-              {i < 2 ? <Check className="size-4" /> : i + 1}
-            </span>
-            <span className={i < 2 ? "font-medium" : "text-muted-foreground"}>{s}</span>
-            {i === 2 && <span className="ml-auto rounded-md bg-highlight/25 px-2 py-0.5 text-xs">menunggu 2 hari</span>}
-          </li>
-        ))}
-      </ol>
-    </Mock>
-  );
-}
-
-function ChartMock() {
-  const bars = [
-    ["Kredit", 104],
-    ["Dana", 97],
-    ["Operasional", 110],
-    ["SDM", 92],
-  ] as const;
-  return (
-    <Mock label="Skor rata-rata per unit">
-      <div className="grid gap-2.5 text-sm">
-        {bars.map(([label, v]) => (
-          <div key={label} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-2">
-            <span className="text-muted-foreground">{label}</span>
-            <span className="h-2 rounded-sm bg-muted">
-              <span className="block h-full rounded-sm bg-primary" style={{ width: `${(v / 120) * 100}%` }} />
-            </span>
-            <span className="text-right tabular-nums">{v}</span>
-          </div>
-        ))}
-      </div>
-    </Mock>
+    <div className={cn("overflow-hidden rounded-xl border bg-card shadow-2xl shadow-black/20", className)}>
+      <Image src={`/screens/${name}-light.jpg`} alt={alt} className="block dark:hidden" {...common} />
+      <Image src={`/screens/${name}-dark.jpg`} alt={alt} className="hidden dark:block" {...common} />
+    </div>
   );
 }
 
@@ -114,97 +64,234 @@ async function CompanyName() {
   return <>{c.name}</>;
 }
 
+async function SourceLinks() {
+  const c = await getCompany();
+  return (
+    <div className="flex flex-wrap gap-3">
+      {c.githubUrl && (
+        <Button asChild>
+          <a href={c.githubUrl} target="_blank" rel="noreferrer">
+            Buka GitHub pembuat
+          </a>
+        </Button>
+      )}
+      <Button asChild variant="outline">
+        <Link href="/about">Tentang aplikasi dan pembuatnya</Link>
+      </Button>
+    </div>
+  );
+}
+
+/** Skala predikat dari aturan skor yang sama dengan aplikasi (lib/domain/scoring). */
+function GradeScale() {
+  const bands = [...GRADES].reverse().map((g, i, all) => {
+    const from = Math.max(g.min, 0);
+    const to = all[i + 1]?.min ?? ACHIEVEMENT_CAP;
+    return { ...g, from, to };
+  });
+  // Segmen dibuat sama lebar supaya tiap predikat terbaca; rentang angkanya ditulis di dalam segmen.
+  return (
+    <figure className="grid gap-3">
+      <ol className="grid grid-cols-5 gap-1 overflow-hidden rounded-lg">
+        {bands.map((b) => (
+          <li
+            key={b.key}
+            className="grid content-center gap-0.5 px-2 py-3 text-center text-black"
+            style={{ background: `var(--grade-${b.key})` }}
+          >
+            <span className="text-xs font-semibold sm:text-sm">{b.label}</span>
+            <span className="text-xs tabular-nums opacity-80">{b.from === 0 ? `< ${b.to}` : b.to === ACHIEVEMENT_CAP ? `≥ ${b.from}` : `${b.from}–${b.to - 1}`}</span>
+          </li>
+        ))}
+      </ol>
+      <figcaption className="text-xs text-muted-foreground">
+        Predikat dari skor lembar (skala 0 sampai {ACHIEVEMENT_CAP}, target 100).
+      </figcaption>
+    </figure>
+  );
+}
+
 export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       <main className="flex-1">
-        <section className="mx-auto grid max-w-6xl gap-12 px-6 py-16 lg:grid-cols-[1.15fr_1fr] lg:items-start lg:py-24">
-          <div className="grid gap-6">
-            <p className="text-sm font-medium text-primary">
-              Studi kasus:{" "}
-              <Suspense fallback="Bank Sulistiyo">
-                <CompanyName />
-              </Suspense>
-            </p>
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-              Penilaian kinerja pegawai, tanpa kejar-kejaran file Excel
-            </h1>
-            <p className="max-w-xl text-lg text-muted-foreground">
-              KPI Plus menyatukan lembar KPI, persetujuan atasan, dan rekap HR dalam satu alur. Skor dihitung dari
-              Balanced Scorecard, jadi tidak ada rumus yang tertimpa.
-            </p>
-            <div className="grid max-w-xl gap-2 border-t pt-6">
-              <h2 className="text-sm font-medium">Masalah yang diselesaikan</h2>
-              <ul className="grid gap-2 text-sm text-muted-foreground">
-                {PAINS.map((text) => (
-                  <li key={text} className="flex gap-3">
-                    <span aria-hidden className="mt-2 h-px w-3 shrink-0 bg-foreground/40" />
-                    {text}
-                  </li>
-                ))}
-              </ul>
+        {/* Hero berwarna brand: fokusnya screenshot asli yang menjorok ke section berikut. */}
+        <section className="bg-primary text-primary-foreground">
+          <div className="mx-auto grid max-w-6xl gap-10 px-6 pt-16 lg:pt-24">
+            <div className="grid max-w-3xl gap-6">
+              <p className="text-sm font-medium opacity-80">
+                Studi kasus:{" "}
+                <Suspense fallback="Bank Sulistiyo">
+                  <CompanyName />
+                </Suspense>
+              </p>
+              <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl lg:text-7xl">
+                Penilaian kinerja pegawai, tanpa kejar-kejaran <Mark>file Excel</Mark>
+              </h1>
+              <p className="max-w-2xl text-lg opacity-85">
+                Lembar KPI, persetujuan atasan, dan rekap HR dalam satu alur. Skor dihitung dari Balanced Scorecard, jadi
+                tidak ada rumus yang tertimpa.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <Button asChild size="lg" className="bg-primary-foreground text-primary hover:bg-primary-foreground/90">
+                  <a href="#coba">Pilih akun demo</a>
+                </Button>
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                >
+                  <a href="#alur">Lihat alur penilaian</a>
+                </Button>
+              </div>
+            </div>
+
+            <div className="relative -mb-32 sm:-mb-48 lg:-mb-64">
+              <Screen name="dashboard" alt="Dashboard admin KPI Plus: papan apresiasi dan progres lembar per status" priority />
+              <Screen
+                name="approval"
+                alt="Halaman persetujuan atasan dengan skor per indikator dan riwayat"
+                className="absolute -right-4 -bottom-10 hidden w-[42%] rotate-2 lg:block"
+              />
             </div>
           </div>
+        </section>
 
-          <section aria-labelledby="try-title" className="grid gap-4 rounded-xl border bg-card p-6">
-            <div className="grid gap-1">
-              <h2 id="try-title" className="text-lg font-semibold">
+        <section aria-labelledby="pain-title" className="pt-44 sm:pt-60 lg:pt-80">
+          <div className="reveal mx-auto grid max-w-6xl gap-6 px-6 pb-16 md:grid-cols-[16rem_1fr] md:gap-12">
+            <h2 id="pain-title" className="text-xl font-semibold tracking-tight">
+              Yang dicoret dari proses lama
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-3 sm:gap-8">
+              {PAINS.map((text) => (
+                <li
+                  key={text}
+                  className="text-muted-foreground line-through decoration-highlight/70 decoration-2 [text-decoration-skip-ink:none]"
+                >
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="alur" aria-labelledby="journey-title" className="scroll-mt-4 border-t bg-muted/40">
+          <div className="mx-auto grid max-w-6xl gap-12 px-6 py-16 lg:py-24">
+            <div className="reveal grid max-w-2xl gap-3">
+              <h2 id="journey-title" className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                Satu lembar, <Mark>empat peran</Mark>
+              </h2>
+              <p className="text-muted-foreground">
+                Status lembar berpindah sesuai siapa yang sedang memegangnya. Setiap perpindahan tercatat di riwayat dan
+                mengirim notifikasi ke peran berikutnya.
+              </p>
+            </div>
+
+            <ol className="reveal grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
+              {JOURNEY.map((j, i) => (
+                <li key={j.role} className="relative grid content-start gap-2 lg:pr-6">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground tabular-nums">
+                      {i + 1}
+                    </span>
+                    {i < JOURNEY.length - 1 && <span aria-hidden className="hidden h-px flex-1 bg-border lg:block" />}
+                  </div>
+                  <h3 className="mt-2 font-semibold">{j.role}</h3>
+                  <p className="text-sm text-muted-foreground">{j.does}</p>
+                </li>
+              ))}
+            </ol>
+
+            <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:items-end">
+              <figure className="reveal grid gap-3">
+                <Screen name="sheet" alt="Lembar KPI pegawai: target, bobot, realisasi, dan unggah bukti per indikator" />
+                <figcaption className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">Pegawai.</span> Bobot 5 sampai 40 per indikator, total
+                  harus 100 sebelum bisa submit.
+                </figcaption>
+              </figure>
+              <figure className="reveal grid gap-3 lg:-mb-6">
+                <Screen name="approval" alt="Halaman persetujuan atasan dengan capaian, skor, dan riwayat lembar" />
+                <figcaption className="text-sm text-muted-foreground">
+                  <span className="font-medium text-foreground">Atasan.</span> Capaian dan skor tiap indikator sudah
+                  terhitung. Catatan per indikator ikut terkirim saat lembar dikembalikan.
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="score-title" className="border-t">
+          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 lg:grid-cols-[1fr_1.3fr] lg:gap-16 lg:py-24">
+            <div className="reveal grid content-start gap-4">
+              <h2 id="score-title" className="text-3xl font-semibold tracking-tight text-balance">
+                Aturan skor yang tidak bisa <Mark>tertimpa</Mark>
+              </h2>
+              <p className="text-muted-foreground">
+                Rumus tinggal di server, bukan di sel spreadsheet. Pegawai dan atasan melihat angka yang sama.
+              </p>
+            </div>
+            <div className="reveal grid gap-8">
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-1 rounded-xl border p-4">
+                  <dt className="text-sm text-muted-foreground">Capaian per indikator</dt>
+                  <dd className="font-medium">Realisasi dibagi target, dibalik bila makin rendah makin baik. Maksimal {ACHIEVEMENT_CAP}%.</dd>
+                </div>
+                <div className="grid gap-1 rounded-xl border p-4">
+                  <dt className="text-sm text-muted-foreground">Skor lembar</dt>
+                  <dd className="font-medium">Jumlah capaian dikali bobot. Total bobot selalu 100.</dd>
+                </div>
+              </dl>
+              <GradeScale />
+            </div>
+          </div>
+        </section>
+
+        <section id="coba" aria-labelledby="try-title" className="scroll-mt-4 bg-primary text-primary-foreground">
+          <div className="reveal mx-auto grid max-w-6xl gap-6 px-6 py-16">
+            <div className="grid max-w-2xl gap-2">
+              <h2 id="try-title" className="text-3xl font-semibold tracking-tight">
                 Coba sebagai salah satu peran
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="opacity-90">
                 Pilih peran, email akun demonya terisi di halaman masuk. Password demo bisa diminta ke pembuat aplikasi
                 lewat halaman{" "}
-                <Link href="/about" className="font-medium text-primary underline underline-offset-2">
+                <Link href="/about" className="font-medium underline underline-offset-2">
                   Tentang
                 </Link>
                 .
               </p>
             </div>
-            <DemoPicker compact />
-            <p className="text-xs text-muted-foreground">Admin bisa mengembalikan data demo ke kondisi awal kapan saja.</p>
-          </section>
+            <div className="text-foreground">
+              <DemoPicker className="lg:grid-cols-4" />
+            </div>
+            <p className="text-sm opacity-90">Admin bisa mengembalikan data demo ke kondisi awal kapan saja.</p>
+          </div>
         </section>
 
-        <section aria-labelledby="features-title" className="border-t bg-muted/30">
-          <div className="mx-auto grid max-w-6xl gap-14 px-6 py-16 lg:py-24">
-            <h2 id="features-title" className="sr-only">
-              Fitur utama
-            </h2>
-
-            <article className="grid items-center gap-8 lg:grid-cols-[1fr_1.2fr]">
-              <div className="grid gap-3">
-                <h3 className="text-2xl font-semibold tracking-tight">Lembar KPI yang menghitung sendiri</h3>
-                <p className="text-muted-foreground">
-                  Pegawai mengisi realisasi dan bukti dukung. Capaian dibatasi 120%, lalu skor dan predikat dihitung
-                  langsung. Total bobot harus tepat 100 sebelum lembar bisa dikirim.
-                </p>
-              </div>
-              <SheetMock />
-            </article>
-
-            <div className="grid gap-10 border-t pt-14 md:grid-cols-2 md:gap-8">
-              <article className="grid content-start gap-4">
-                <div className="grid gap-2">
-                  <h3 className="text-xl font-semibold tracking-tight">Persetujuan berjenjang yang tercatat</h3>
-                  <p className="text-muted-foreground">
-                    Atasan 1 dan 2 menyetujui atau mengembalikan dengan catatan per indikator. Setiap langkah masuk
-                    riwayat, dan delegasi dipakai saat atasan cuti.
-                  </p>
-                </div>
-                <FlowMock />
-              </article>
-              <article className="grid content-start gap-4">
-                <div className="grid gap-2">
-                  <h3 className="text-xl font-semibold tracking-tight">Dashboard dan export untuk HR</h3>
-                  <p className="text-muted-foreground">
-                    Progres per status, skor per unit, distribusi predikat, dan lembar yang tertahan. Rekap satu periode
-                    bisa diunduh sebagai Excel.
-                  </p>
-                </div>
-                <ChartMock />
-              </article>
+        <section aria-labelledby="stack-title">
+          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:py-24">
+            <div className="reveal grid content-start gap-4">
+              <h2 id="stack-title" className="text-3xl font-semibold tracking-tight">
+                Dibangun dengan
+              </h2>
+              <p className="text-muted-foreground">
+                Proyek portofolio full-stack. Kode, migrasi database, dan test-nya bisa dilihat langsung.
+              </p>
+              <Suspense fallback={null}>
+                <SourceLinks />
+              </Suspense>
             </div>
+            <dl className="reveal grid gap-x-8 sm:grid-cols-2">
+              {STACK.map(([name, what]) => (
+                <div key={name} className="grid gap-0.5 border-t py-4">
+                  <dt className="font-semibold">{name}</dt>
+                  <dd className="text-sm text-muted-foreground">{what}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
       </main>
