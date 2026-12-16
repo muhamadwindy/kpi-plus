@@ -169,6 +169,12 @@ export default function Home() {
 
             <div className="relative -mb-32 sm:-mb-48 lg:-mb-64">
               <Screen name="dashboard" alt="Dashboard admin KPI Plus: papan apresiasi pegawai dan unit dengan skor tertinggi" priority />
+              {/* Gambar kedua miring menumpuk di sudut: memberi kedalaman dan menunjukkan sisi atasan. */}
+              <Screen
+                name="approval"
+                alt="Halaman persetujuan atasan dengan skor per indikator dan riwayat"
+                className="absolute -right-4 -bottom-10 hidden w-[42%] rotate-2 lg:block"
+              />
             </div>
           </div>
         </section>
