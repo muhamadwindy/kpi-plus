@@ -8,6 +8,14 @@ test("landing dan halaman masuk tampil", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Administrator/ })).toBeVisible();
 });
 
+test("akun demo di landing mengisi email di halaman masuk", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Dewi Lestari/ }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByLabel("Email")).toHaveValue("dewi.lestari@banksulistiyo.id");
+  await expect(page.getByLabel("Password")).toHaveValue("");
+});
+
 test("halaman terlindungi mengarah ke login", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login/);

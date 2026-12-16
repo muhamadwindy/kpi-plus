@@ -1,13 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { DEMO_EMAIL_KEY, fillLoginEmail } from "@/components/demo-picker";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { loginAction } from "../actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, {});
+
+  // Email demo yang dipilih di landing.
+  useEffect(() => {
+    const email = sessionStorage.getItem(DEMO_EMAIL_KEY);
+    if (!email) return;
+    sessionStorage.removeItem(DEMO_EMAIL_KEY);
+    fillLoginEmail(email);
+  }, []);
   return (
     <form action={action} className="grid gap-4">
       <FormField name="email" label="Email" type="email" autoComplete="email" required errors={state.fieldErrors?.email} />

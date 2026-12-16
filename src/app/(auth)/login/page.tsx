@@ -18,7 +18,7 @@ export default function LoginPage() {
         <div className="mx-auto grid w-full max-w-md flex-1 content-center gap-8 py-10">
           <div className="grid gap-2">
             <h1 className="text-3xl font-semibold tracking-tight">Masuk</h1>
-            <p className="text-muted-foreground">Pilih akun demo untuk langsung mencoba, atau masuk dengan email.</p>
+            <p className="text-muted-foreground">Pilih akun demo untuk mengisi email, lalu ketik password-nya.</p>
           </div>
 
           <section aria-labelledby="demo-title" className="grid gap-3">

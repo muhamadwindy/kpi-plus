@@ -197,7 +197,7 @@ Atasan 1 maupun atasan 2 bisa menolak. Lembar `REJECTED` kembali ke tahap self a
 - **Landing page** (`/`) sebelum login:
   - Masalah yang dipecahkan: penilaian KPI manual di Excel lambat dan rawan salah.
   - 3–4 fitur unggulan dengan screenshot.
-  - Tombol **Coba sebagai Admin / Atasan / Pegawai**: sekali klik langsung login ke akun demo tanpa mengetik password.
+  - Tombol **Coba sebagai Admin / Atasan / Pegawai**: mengisi email akun demo di halaman masuk; password tetap diketik sendiri.
 - **Tur interaktif** saat pertama login per role: 4–5 langkah yang menunjukkan fitur utama, bisa dilewati, status selesai disimpan per user.
 - **Data demo hidup**: seed lembar KPI 2025 (semua `DONE`) dan 2026 dalam campuran status (`SELF_ASSESSMENT`, `APPROVAL_1`, `APPROVAL_2`, `REJECTED`, `DONE`). Tujuannya supaya dashboard langsung terisi.
 - **Reset Demo** (tombol di menu admin):
@@ -333,7 +333,7 @@ Akun demo yang ditampilkan di halaman login:
 9. Mundurkan/ganti workflow.
 10. Dashboard + export.
 11. Audit log, halaman login (BSC/SMART + akun demo), keamanan (rate limit, header, otorisasi).
-12. Landing page, login demo sekali klik, tur, confetti, papan apresiasi, profil perusahaan, halaman Tentang, Reset Demo.
+12. Landing page, pilihan akun demo yang mengisi email, tur, confetti, papan apresiasi, profil perusahaan, halaman Tentang, Reset Demo.
 13. Test unit + E2E, README, deploy Vercel.
 
 ## Batasan

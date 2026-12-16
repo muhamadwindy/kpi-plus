@@ -2,7 +2,7 @@
 
 Aplikasi manajemen KPI pegawai berbasis **Balanced Scorecard**, dibuat untuk studi kasus bank fiktif **Bank Sulistiyo**. Satu siklus penilaian ditangani dari awal sampai akhir: admin menyiapkan data dan membagikan lembar KPI, pegawai mengisi realisasi, atasan menyetujui atau mengembalikan, dan skor dihitung otomatis.
 
-**Live demo: [kpi-plus.vercel.app](https://kpi-plus.vercel.app)**, pilih peran lalu langsung masuk tanpa password.
+**Live demo: [kpi-plus.vercel.app](https://kpi-plus.vercel.app)**, pilih peran untuk mengisi email, lalu ketik password akun demo.
 
 > **Status: tahap 12 dari 13 selesai.** Semua fitur sudah jalan. Yang tersisa test E2E. Lihat [Progres](#progres).
 
@@ -23,7 +23,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
 - [x] 9. Mundurkan dan ganti workflow
 - [x] 10. Dashboard + export
 - [x] 11. Audit log, lupa password, rate limiting, header keamanan, proteksi akun demo
-- [x] 12. Desain halaman login, landing page, login demo sekali klik, tur, papan apresiasi, profil perusahaan, Reset Demo harian
+- [x] 12. Desain halaman login, landing page, pilihan akun demo yang mengisi email, tur, papan apresiasi, profil perusahaan, Reset Demo harian
 - [ ] 13. Test E2E, deploy Vercel
 
 ## Fitur
@@ -65,7 +65,7 @@ Penilaian KPI yang dikelola lewat Excel biasanya lambat dan rawan salah. File be
   - Header keamanan: CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan HSTS.
   - Password dan email akun demo tidak bisa diubah, baik lewat halaman maupun langsung ke API auth.
 - **Untuk pengunjung.**
-  - Landing page dengan masalah yang dipecahkan, fitur utama, dan tombol **Coba sebagai Admin / Atasan / Pegawai** yang langsung masuk tanpa mengetik password.
+  - Landing page dengan masalah yang dipecahkan, fitur utama, dan tombol **Coba sebagai Admin / Atasan / Pegawai** yang mengisi email di halaman masuk; password tetap diketik sendiri.
   - Halaman masuk dua kolom: akun demo dan form email di kiri, penjelasan Balanced Scorecard dan SMART di kanan.
   - Tur singkat (4–5 langkah per peran) saat pertama masuk, bisa dilewati, statusnya disimpan per user.
   - Halaman Tentang Proyek: alur status, teknologi, keputusan desain, dan profil pembuat.
@@ -243,7 +243,7 @@ npm run e2e                       # ke situs live
 E2E_BASE_URL=http://localhost:3000 npm run e2e
 ```
 
-Test E2E hanya membaca data, jadi aman dijalankan ke situs live. Isinya: landing dan halaman masuk tampil, halaman terlindungi mengarah ke login, login lewat keempat akun demo, lalu setiap peran membuka semua menu di sidebar tanpa error. Tiap peran login sekali dan sesinya dipakai ulang, karena login demo dibatasi 5 kali per 15 menit per IP. Akibatnya, menjalankan ulang dalam 15 menit akan tertahan rate limit.
+Set `E2E_DEMO_PASSWORD` dengan password akun demo sebelum menjalankan. Test E2E hanya membaca data, jadi aman dijalankan ke situs live. Isinya: landing dan halaman masuk tampil, halaman terlindungi mengarah ke login, pilih akun demo di landing mengisi email tanpa password, login keempat akun demo, lalu setiap peran membuka semua menu di sidebar tanpa error. Tiap peran login sekali dan sesinya dipakai ulang, karena login demo dibatasi 5 kali per 15 menit per IP. Akibatnya, menjalankan ulang dalam 15 menit akan tertahan rate limit.
 
 ## Struktur folder
 
