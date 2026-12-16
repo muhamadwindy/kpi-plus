@@ -34,7 +34,7 @@ export function DemoPicker({ className, compact }: { className?: string; compact
           <button
             type="button"
             onClick={() => pick(a.email)}
-            className="group flex h-full w-full items-start gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="group flex h-full w-full items-start gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/60 hover:bg-muted focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <span className="grid min-w-0 flex-1 gap-0.5">
               <span className="text-xs font-semibold tracking-wide text-primary uppercase">{a.role}</span>
