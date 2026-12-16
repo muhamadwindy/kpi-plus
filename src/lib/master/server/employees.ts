@@ -3,7 +3,7 @@ import { hashPassword } from "better-auth/crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { fromDateString, toDateString } from "@/lib/db/convert";
 import { writeAudit } from "@/lib/db/queries/audit";
-import { DEMO_PASSWORD } from "@/lib/db/seed/master";
+import { demoPassword } from "@/lib/db/seed/master";
 import type { Db } from "@/lib/db/types";
 import { type ListRow, toListRow, MasterError, type MasterHandler, mustExist } from "./common";
 
@@ -47,7 +47,7 @@ async function syncUser(db: Db, row: { name: string; email: string }, userId: st
       accountId: id,
       providerId: "credential",
       userId: id,
-      password: await hashPassword(DEMO_PASSWORD),
+      password: await hashPassword(demoPassword()),
     },
   });
   return id;

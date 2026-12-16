@@ -193,7 +193,8 @@ cd kpi-plus
 npm install
 
 cp .env.example .env.local
-# Isi DATABASE_URL, BETTER_AUTH_SECRET (openssl rand -base64 32), BETTER_AUTH_URL=http://localhost:3000
+# Isi DATABASE_URL, BETTER_AUTH_SECRET (openssl rand -base64 32), BETTER_AUTH_URL=http://localhost:3000,
+# dan DEMO_PASSWORD (password semua akun demo, minimal 8 karakter)
 # BLOB_READ_WRITE_TOKEN opsional saat lokal: tanpa token, bukti dukung disimpan di folder .uploads/
 
 npm run db:migrate   # buat tabel dari file migrasi

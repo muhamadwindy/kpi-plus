@@ -10,6 +10,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    env: { DEMO_PASSWORD: "test-demo-password" },
     testTimeout: 60_000,
     hookTimeout: 60_000,
   },

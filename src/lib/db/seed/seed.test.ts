@@ -3,7 +3,7 @@ import { verifyPassword } from "better-auth/crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { num } from "@/lib/db/convert";
 import { createTestDb, SEED_DIR } from "@/test/db";
-import { DEMO_PASSWORD, runSeed } from ".";
+import { demoPassword, runSeed } from ".";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -39,7 +39,7 @@ describe("seed", () => {
       where: { user: { email: "admin@banksulistiyo.id" } },
     });
     expect(acc.user.role).toBe("admin");
-    expect(await verifyPassword({ hash: acc.password!, password: DEMO_PASSWORD })).toBe(true);
+    expect(await verifyPassword({ hash: acc.password!, password: demoPassword() })).toBe(true);
   });
 
   it("2025 semua DONE dengan skor; 2026 status campuran", async () => {

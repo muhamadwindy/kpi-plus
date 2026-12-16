@@ -2,7 +2,7 @@ import { seedMaster } from "./master";
 import { seedTransactions } from "./transactions";
 import type { Db } from "@/lib/db/types";
 
-export { DEMO_PASSWORD } from "./master";
+export { demoPassword } from "./master";
 
 const ALL_TABLES = [
   "approval_history", "sheet_snapshots", "kpi_sheet_items", "kpi_sheets", "delegations",

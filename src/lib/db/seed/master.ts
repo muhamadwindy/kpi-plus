@@ -4,7 +4,12 @@ import { fromDateString } from "@/lib/db/convert";
 import { readCsv } from "./csv";
 import type { Db } from "@/lib/db/types";
 
-export const DEMO_PASSWORD = "Demo123!";
+/** Password semua akun demo. Disimpan di env supaya tidak ikut ter-commit. */
+export function demoPassword() {
+  const value = process.env.DEMO_PASSWORD;
+  if (!value || value.length < 8) throw new Error("DEMO_PASSWORD belum diset (minimal 8 karakter).");
+  return value;
+}
 export const ADMIN_EMAIL = "admin@banksulistiyo.id";
 
 function lookup<T>(map: Map<string, T>, key: string, what: string): T {
@@ -74,7 +79,7 @@ export async function seedMaster(db: Db, dir: string) {
   });
 
   // Satu akun login per pegawai, semua dengan password demo yang sama.
-  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  const passwordHash = await hashPassword(demoPassword());
   const now = new Date();
   const users = employeeRows.map((r) => ({
     id: `usr_${r.nip.toLowerCase()}`,
