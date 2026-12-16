@@ -210,7 +210,8 @@ Buka http://localhost:3000 lalu login dengan salah satu [akun demo](#akun-demo).
 | `npm run db:generate` | Buat ulang client Prisma (otomatis saat `npm install` dan `npm run build`) |
 | `npm run db:seed` | Kosongkan database lalu isi ulang data demo (dalam satu transaksi) |
 | `npm run db:studio` | Buka Prisma Studio |
-| `npm test` | Jalankan semua test |
+| `npm test` | Jalankan semua test unit |
+| `npm run e2e` | Jalankan test E2E Playwright (default ke situs live; set `E2E_BASE_URL` untuk lokal) |
 
 ## Test
 
@@ -234,7 +235,15 @@ Ada 120 test (Vitest), yang mencakup:
 - keamanan dan audit: rate limit menolak percobaan ke-6 lalu membuka lagi setelah jendela waktu lewat, kunci berbeda dihitung terpisah, diff audit hanya menampilkan field yang berubah, dan aksi mundurkan tercatat di audit log;
 - papan apresiasi memakai periode terbaru yang punya lembar selesai dengan urutan skor yang benar, dan tur tiap peran hanya menunjuk menu yang dimiliki peran itu.
 
-Test E2E (Playwright) dan skor Lighthouse akan ditambahkan di tahap 13.
+### E2E
+
+```bash
+npx playwright install chromium   # sekali saja
+npm run e2e                       # ke situs live
+E2E_BASE_URL=http://localhost:3000 npm run e2e
+```
+
+Test E2E hanya membaca data, jadi aman dijalankan ke situs live. Isinya: landing dan halaman masuk tampil, halaman terlindungi mengarah ke login, login lewat keempat akun demo, lalu setiap peran membuka semua menu di sidebar tanpa error. Tiap peran login sekali dan sesinya dipakai ulang, karena login demo dibatasi 5 kali per 15 menit per IP. Akibatnya, menjalankan ulang dalam 15 menit akan tertahan rate limit.
 
 ## Struktur folder
 

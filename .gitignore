@@ -46,3 +46,7 @@ next-env.d.ts
 
 # File bukti dukung saat development tanpa Vercel Blob
 /.uploads/
+
+/test-results
+/playwright-report
+/e2e/.auth

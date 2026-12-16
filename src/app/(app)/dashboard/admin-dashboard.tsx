@@ -88,7 +88,7 @@ export function AdminDashboard({ entries, initialId, periods }: { entries: Entry
                 ) : (
                   <ColumnBars
                     label="Jumlah lembar selesai per predikat"
-                    format={(v) => `${v} lembar`}
+                    unit="lembar"
                     data={data.grades.map((g) => ({ label: g.label, value: g.count, color: `var(--grade-${g.key})` }))}
                   />
                 )}
@@ -108,7 +108,7 @@ export function AdminDashboard({ entries, initialId, periods }: { entries: Entry
                     label="Rata-rata capaian per perspektif"
                     reference={100}
                     domain={[0, 120]}
-                    format={(v) => `${v.toFixed(1)}%`}
+                    percent
                     data={data.perspectives.map((p) => ({
                       label: PERSPECTIVE_LABEL[p.perspective],
                       value: p.average,

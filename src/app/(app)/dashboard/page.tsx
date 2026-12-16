@@ -125,7 +125,7 @@ async function EmployeeSection({ employeeId }: { employeeId: number }) {
               label="Capaian per indikator"
               reference={100}
               domain={[0, 150]}
-              format={(v) => `${v.toFixed(1)}%`}
+              percent
               data={current.items.map((i) => ({
                 label: i.name,
                 value: i.achievement,

@@ -40,7 +40,8 @@ function ChartTooltip({ active, payload, format }: TipProps) {
 
 type BarProps = {
   data: Datum[];
-  format?: (v: number) => string;
+  /** Tampilkan nilai sebagai persen. Bukan fungsi format, karena fungsi tidak bisa dikirim dari Server Component. */
+  percent?: boolean;
   /** Garis acuan, misalnya target 100%. */
   reference?: number;
   domain?: [number, number];
@@ -50,7 +51,8 @@ type BarProps = {
 };
 
 /** Bar horizontal: kategori di sumbu Y supaya nama panjang (unit, indikator) tetap terbaca. */
-export function HorizontalBars({ data, format = (v) => v.toFixed(2), reference, domain, rowHeight = 36, label }: BarProps) {
+export function HorizontalBars({ data, percent, reference, domain, rowHeight = 36, label }: BarProps) {
+  const format = percent ? (v: number) => `${v.toFixed(1)}%` : (v: number) => v.toFixed(2);
   return (
     <div role="img" aria-label={label} style={{ height: Math.max(120, data.length * rowHeight + 40) }}>
       <ResponsiveContainer>
@@ -72,7 +74,8 @@ export function HorizontalBars({ data, format = (v) => v.toFixed(2), reference, 
 }
 
 /** Kolom vertikal untuk sedikit kategori berurutan (predikat). */
-export function ColumnBars({ data, format = (v) => String(v), label }: Omit<BarProps, "reference" | "domain" | "rowHeight">) {
+export function ColumnBars({ data, label, unit }: Pick<BarProps, "data" | "label"> & { unit?: string }) {
+  const format = (v: number) => (unit ? `${v} ${unit}` : String(v));
   return (
     <div role="img" aria-label={label} className="h-56">
       <ResponsiveContainer>
