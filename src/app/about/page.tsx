@@ -48,7 +48,7 @@ async function Owner() {
         <img src={companyAsset("owner-photo", c.version)} alt={c.ownerName ?? ""} className="size-24 rounded-2xl object-cover" />
       ) : (
         <span aria-hidden className="grid size-24 place-items-center rounded-2xl bg-primary/10 text-2xl font-semibold text-primary">
-          {(c.ownerName ?? "?")
+          {(c.ownerName ?? "-")
             .split(/\s+/)
             .slice(0, 2)
             .map((w) => w[0])
@@ -59,7 +59,7 @@ async function Owner() {
         <div>
           <p className="text-sm text-muted-foreground">Dibuat oleh</p>
           <h2 id="owner-title" className="text-xl font-semibold">
-            {c.ownerName ?? "Pemilik proyek"}
+            {c.ownerName ?? "-"}
           </h2>
         </div>
         {c.ownerBio && <p className="whitespace-pre-line text-muted-foreground">{c.ownerBio}</p>}
@@ -175,7 +175,7 @@ export default function AboutPage() {
         </section>
       </main>
       <SiteFooter>
-        <Suspense>
+        <Suspense fallback={<Skeleton className="h-4 w-48" />}>
           <Contact />
         </Suspense>
       </SiteFooter>

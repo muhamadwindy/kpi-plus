@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getCompany } from "@/lib/company";
 import { companyAsset } from "@/lib/validation/company";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,19 @@ function Mark({ name, logo, className }: { name: string; logo: string | null; cl
   );
 }
 
+/** Selagi profil perusahaan dimuat: jangan tampilkan nama bawaan yang nanti berganti. */
+function MarkSkeleton({ className }: { className?: string }) {
+  return (
+    <span className={cn("inline-flex items-center gap-2.5", className)} role="status" aria-label="Memuat profil perusahaan">
+      <Skeleton className="size-9 rounded-lg" />
+      <span className="grid gap-1 leading-tight">
+        <span className="font-semibold">KPI Plus</span>
+        <Skeleton className="h-3 w-24" />
+      </span>
+    </span>
+  );
+}
+
 async function CompanyMark({ className }: { className?: string }) {
   const c = await getCompany();
   return <Mark name={c.name} logo={c.hasLogo ? companyAsset("logo", c.version) : null} className={className} />;
@@ -35,7 +49,7 @@ async function CompanyMark({ className }: { className?: string }) {
 /** Logo + nama aplikasi dan perusahaan, dari Profil Perusahaan. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <Suspense fallback={<Mark name="Bank Sulistiyo" logo={null} className={className} />}>
+    <Suspense fallback={<MarkSkeleton className={className} />}>
       <CompanyMark className={className} />
     </Suspense>
   );

@@ -50,11 +50,11 @@ function Mark({ children }: { children: React.ReactNode }) {
 
 /** Screenshot asli aplikasi; versi gelap dipakai saat tema gelap. */
 function Screen({ name, alt, className, priority }: { name: string; alt: string; className?: string; priority?: boolean }) {
-  const common = { width: 1920, height: 1200, priority, sizes: "(min-width: 1024px) 60vw, 100vw" };
+  const common = { width: 1500, height: 960, priority, sizes: "(min-width: 1024px) 60vw, 100vw" };
   return (
     <div className={cn("overflow-hidden rounded-xl border bg-card shadow-2xl shadow-black/20", className)}>
-      <Image src={`/screens/${name}-light.jpg`} alt={alt} className="block dark:hidden" {...common} />
-      <Image src={`/screens/${name}-dark.jpg`} alt={alt} className="hidden dark:block" {...common} />
+      <Image src={`/screens/${name}-wm-light.jpg`} alt={alt} className="block dark:hidden" {...common} />
+      <Image src={`/screens/${name}-wm-dark.jpg`} alt={alt} className="hidden dark:block" {...common} />
     </div>
   );
 }
@@ -79,6 +79,25 @@ async function SourceLinks() {
         <Link href="/about">Tentang aplikasi dan pembuatnya</Link>
       </Button>
     </div>
+  );
+}
+
+/** Nama pembuat di footer, dari profil perusahaan (sama seperti kredit di sidebar aplikasi). */
+async function FooterCredit() {
+  const c = await getCompany();
+  if (!c.ownerName) return null;
+  const href = c.portfolioUrl ?? c.githubUrl;
+  return (
+    <span>
+      Dibuat oleh{" "}
+      {href ? (
+        <a href={href} target="_blank" rel="noreferrer" className="font-medium text-foreground underline-offset-2 hover:underline">
+          {c.ownerName}
+        </a>
+      ) : (
+        <span className="font-medium text-foreground">{c.ownerName}</span>
+      )}
+    </span>
   );
 }
 
@@ -122,7 +141,7 @@ export default function Home() {
             <div className="grid max-w-3xl gap-6">
               <p className="text-sm font-medium opacity-80">
                 Studi kasus:{" "}
-                <Suspense fallback="Bank Sulistiyo">
+                <Suspense fallback={<span className="inline-block h-4 w-32 animate-pulse rounded bg-primary-foreground/25 align-middle" />}>
                   <CompanyName />
                 </Suspense>
               </p>
@@ -149,12 +168,7 @@ export default function Home() {
             </div>
 
             <div className="relative -mb-32 sm:-mb-48 lg:-mb-64">
-              <Screen name="dashboard" alt="Dashboard admin KPI Plus: papan apresiasi dan progres lembar per status" priority />
-              <Screen
-                name="approval"
-                alt="Halaman persetujuan atasan dengan skor per indikator dan riwayat"
-                className="absolute -right-4 -bottom-10 hidden w-[42%] rotate-2 lg:block"
-              />
+              <Screen name="dashboard" alt="Dashboard admin KPI Plus: papan apresiasi pegawai dan unit dengan skor tertinggi" priority />
             </div>
           </div>
         </section>
@@ -280,7 +294,7 @@ export default function Home() {
               <p className="text-muted-foreground">
                 Proyek portofolio full-stack. Kode, migrasi database, dan test-nya bisa dilihat langsung.
               </p>
-              <Suspense fallback={null}>
+              <Suspense fallback={<span className="block h-10 w-64 animate-pulse rounded-md bg-muted" />}>
                 <SourceLinks />
               </Suspense>
             </div>
@@ -295,7 +309,11 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter>
+        <Suspense fallback={<span className="inline-block h-4 w-48 animate-pulse rounded bg-muted" />}>
+          <FooterCredit />
+        </Suspense>
+      </SiteFooter>
     </div>
   );
 }

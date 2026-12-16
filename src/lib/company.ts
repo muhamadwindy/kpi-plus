@@ -1,14 +1,14 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { connection } from "next/server";
 import { db } from "@/lib/db";
 
 export const COMPANY_TAG = "company";
 
+/** Nilai saat profil belum diisi. Teks ditandai "-", bukan nama contoh yang nanti berganti. */
 export const DEFAULT_COMPANY = {
-  name: "Bank Sulistiyo",
-  tagline: "Kinerja terukur, tumbuh bersama" as string | null,
-  description: "Bank fiktif untuk studi kasus aplikasi manajemen KPI pegawai." as string | null,
+  name: "-",
+  tagline: null as string | null,
+  description: null as string | null,
   primaryColor: "#0f6e6e",
   accentColor: "#e0a526",
   address: null as string | null,
@@ -54,13 +54,15 @@ async function loadCompany(): Promise<Company> {
 
 /**
  * Profil perusahaan (satu baris). Di-cache sampai admin menyimpan perubahan (updateTag).
- * `connection()` memastikan tidak dijalankan saat build, ketika database belum tentu tersedia.
+ * Ikut dirender ke shell statis, jadi nama, logo, dan warna brand tampil benar sejak awal tanpa berkedip.
+ * Saat build database wajib ada (build sudah menjalankan migrate deploy); kalau gagal, build ikut gagal
+ * supaya nilai bawaan tidak ikut tertanam di halaman.
  */
 export async function getCompany(): Promise<Company> {
-  await connection();
   try {
     return await loadCompany();
   } catch (err) {
+    if (process.env.NEXT_PHASE === "phase-production-build") throw err;
     console.error("getCompany", err);
     return DEFAULT_COMPANY;
   }

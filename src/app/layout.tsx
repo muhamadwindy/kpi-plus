@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KPI Plus · Bank Sulistiyo",
+  title: "KPI Plus",
   description: "Manajemen KPI pegawai berbasis Balanced Scorecard",
 };
 
