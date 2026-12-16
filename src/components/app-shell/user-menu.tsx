@@ -3,7 +3,9 @@
 import { Check, KeyRound, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
+import { useTransition } from "react";
 import { logoutAction } from "@/app/(auth)/actions";
+import { NavProgress } from "@/components/page-skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,8 +27,10 @@ type Props = { name: string; email: string; roleLabel: string };
 
 export function UserMenu({ name, email, roleLabel }: Props) {
   const { theme, setTheme } = useTheme();
+  const [loggingOut, startLogout] = useTransition();
   return (
     <DropdownMenu>
+      {loggingOut && <NavProgress />}
       <DropdownMenuTrigger
         className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         aria-label={`Menu akun ${name}`}
@@ -58,7 +62,7 @@ export function UserMenu({ name, email, roleLabel }: Props) {
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void logoutAction()}>
+        <DropdownMenuItem onSelect={() => startLogout(() => logoutAction())}>
           <LogOut aria-hidden /> Keluar
         </DropdownMenuItem>
       </DropdownMenuContent>

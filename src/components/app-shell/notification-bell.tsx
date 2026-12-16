@@ -2,8 +2,9 @@
 
 import { Bell, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "@/app/(app)/notifications/actions";
+import { NavProgress } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,6 +25,7 @@ export type BellData = { items: Item[]; unread: number };
 export function NotificationBell({ initial }: { initial: BellData }) {
   const router = useRouter();
   const [data, setData] = useState(initial);
+  const [pending, startTransition] = useTransition();
 
   const refresh = useCallback(async () => {
     const res = await fetch("/api/notifications", { cache: "no-store" }).catch(() => null);
@@ -43,15 +45,17 @@ export function NotificationBell({ initial }: { initial: BellData }) {
     };
   }, [refresh]);
 
-  async function open(item: Item) {
+  function open(item: Item) {
     if (!item.readAt) {
       setData((d) => ({
         unread: Math.max(0, d.unread - 1),
         items: d.items.map((i) => (i.id === item.id ? { ...i, readAt: new Date().toISOString() } : i)),
       }));
-      await markNotificationReadAction(item.id);
     }
-    if (item.link) router.push(item.link);
+    startTransition(async () => {
+      if (!item.readAt) await markNotificationReadAction(item.id);
+      if (item.link) router.push(item.link);
+    });
   }
 
   async function readAll() {
@@ -64,6 +68,7 @@ export function NotificationBell({ initial }: { initial: BellData }) {
 
   return (
     <DropdownMenu onOpenChange={(isOpen) => isOpen && void refresh()}>
+      {pending && <NavProgress />}
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="relative size-9 px-0" aria-label={label}>
           <Bell className="size-5" aria-hidden />
@@ -92,7 +97,7 @@ export function NotificationBell({ initial }: { initial: BellData }) {
         ) : (
           <div className="max-h-96 overflow-y-auto p-1">
             {data.items.map((item) => (
-              <DropdownMenuItem key={item.id} onSelect={() => void open(item)} className="items-start gap-3 py-2">
+              <DropdownMenuItem key={item.id} onSelect={() => open(item)} className="items-start gap-3 py-2">
                 <span
                   aria-hidden
                   className={cn("mt-1.5 size-2 shrink-0 rounded-full", item.readAt ? "bg-transparent" : "bg-primary")}

@@ -1,8 +1,21 @@
 "use client";
 
-import Link from "next/link";
+import { Loader2 } from "lucide-react";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { NavProgress } from "@/components/page-skeleton";
 import { cn } from "@/lib/utils";
+
+function TabPending() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <>
+      <Loader2 className="ml-1.5 size-3.5 animate-spin" aria-label="Memuat" />
+      <NavProgress />
+    </>
+  );
+}
 
 export function MasterTabs({ tabs }: { tabs: { href: string; label: string }[] }) {
   const pathname = usePathname();
@@ -24,6 +37,7 @@ export function MasterTabs({ tabs }: { tabs: { href: string; label: string }[] }
                 )}
               >
                 {tab.label}
+                <TabPending />
               </Link>
             </li>
           );

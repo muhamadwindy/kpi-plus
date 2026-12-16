@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { NavProgress } from "@/components/page-skeleton";
 import { isActivePath, type NavGroup, type NavIcon } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -41,9 +42,7 @@ function LinkIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <>
       <Loader2 className="size-4 shrink-0 animate-spin" aria-label="Memuat" />
-      <span aria-hidden className="fixed inset-x-0 top-0 z-[70] h-0.5 overflow-hidden bg-primary/20">
-        <span className="block h-full w-1/3 animate-[nav-progress_1s_ease-in-out_infinite] bg-primary" />
-      </span>
+      <NavProgress />
     </>
   );
 }
